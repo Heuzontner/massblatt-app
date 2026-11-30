@@ -76,13 +76,25 @@ export function pick(cand) {
   objs.sort((a, b) => b.score - a.score);
   const keep = [];
   for (const o of objs) if (!keep.some(k => iou(k.box, o.box) > 0.45)) keep.push(o); // gleiche Stelle nur einmal (auch Tür/Fenster-Doppel)
-  const doors = keep.filter(o => o.type === 'door' && o.score > MIN && (o.box.y1 - o.box.y0) > 0.35).slice(0, 1);
+  // Tür-Treffer prüfen (3.26.1, Manuel 30.11.: „Türblätter statt Türrahmen werden genommen“). Grenzen aus seinen 164 bemaßten Türen:
+  // keine berührt den seitlichen Bildrand (links ab 8 %, rechts bis 95 %), keine ist schmäler als 16 % des Bilds, nur eine ist breiter als 72 %.
+  //  · am Bildrand oder sehr schmal → offenes Türblatt ('leaf'): kein Tür-Rahmen, die App setzt die Tür-Pfeile an die übliche Stelle
+  //  · fast bildbreit → das Modell hält die ganze Wand für eine Tür ('wall'): verwerfen
+  const dc = keep.filter(o => o.type === 'door' && o.score > MIN && (o.box.y1 - o.box.y0) > 0.35);
+  const doors = dc.filter(o => !doorOdd(o.box)).slice(0, 1);
+  const leaf = doors.length ? null : dc.find(o => doorOdd(o.box) === 'leaf');
   let wins = keep.filter(o => o.type === 'window' && o.score > MIN && !(doors[0] && iou(doors[0].box, o.box) > 0.5));
   // „Fenster draußen“: liegt ein Fenster (fast) ganz in einem größeren Fenster, ist es das Nachbarhaus oder eine Sprosse → weg.
   // Ebenso sehr kleine Fenster neben einem deutlich größeren (weniger als ein Achtel der Fläche).
   const big = wins.reduce((m, o) => Math.max(m, area(o.box)), 0);
   wins = wins.filter(o => !wins.some(k => k !== o && area(k.box) > area(o.box) * 1.3 && inter(k.box, o.box) > area(o.box) * 0.7) && area(o.box) >= big / 8);
-  return [...wins.slice(0, 3), ...doors];
+  return [...wins.slice(0, 3), ...doors, ...(leaf ? [{ ...leaf, type: 'leaf' }] : [])];
+}
+export function doorOdd(b) {
+  const w = b.x1 - b.x0;
+  if (b.x0 < 0.03 || b.x1 > 0.97 || w < 0.15) return 'leaf';
+  if (w > 0.72) return 'wall';
+  return '';
 }
 
 // canvas: Foto (darf verkleinert sein). Ergebnis: [{type:'door'|'window', score, box:{x0,y0,x1,y1} normiert}]

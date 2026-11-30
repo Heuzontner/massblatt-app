@@ -26,6 +26,63 @@ export function arrowsFromObjects(objs) {
   return out;
 }
 
+// ---------- Pfeile aus der KI-Erkennung (3.26.1) ----------
+// Manuel 30.11.: „Fenster- und Türhöhe übereinander oder zu knapp beisammen“. Die Lage folgt jetzt seinen eigenen 181 Trainings-Fotos
+// (wo er die Pfeile nach dem Verschieben stehen lässt), nicht mehr festen Abständen im Rahmen:
+//  · Höhenpfeil an der linken Kante der Öffnung (Median seiner Fotos: −1 % der Breite), von ganz unten bis ganz oben
+//  · Breitenpfeil über die ganze Breite; Tür auf 83 % der Höhe, Fenster auf 93 % (knapp über der Fensterbank)
+//  · zwei Höhenpfeile halten waagrecht mindestens H_GAP Abstand (bei ihm nie unter 5 %, meist über 11 %): die Tür weicht an ihre
+//    rechte Kante aus, sonst nach außen. Die Vorlagen (TEMPLATES) bleiben, wie sie sind.
+export const H_GAP = 0.10;
+const KI_BY = { door: 0.83, window: 0.93 };
+const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const ySpan = a => [Math.min(a.y1, a.y2), Math.max(a.y1, a.y2)];
+const hX = a => (a.x1 + a.x2) / 2;
+// liegen zwei Höhenpfeile nebeneinander (senkrecht mehr als 3 % gemeinsam)?
+const beside = (a, b) => { const p = ySpan(a), q = ySpan(b); return Math.min(p[1], q[1]) - Math.max(p[0], q[0]) > 0.03; };
+function kiArrows(b, el, isDoor) {
+  const h = b.y1 - b.y0, by = cl(b.y0 + h * (isDoor ? KI_BY.door : KI_BY.window), 0.02, 0.98), x = cl(b.x0, 0.02, 0.98);
+  return [
+    { id: nid(), x1: x, y1: cl(b.y1, 0.01, 0.99), x2: x, y2: cl(b.y0, 0.01, 0.99), kind: 'H', el, cm: null, time: null },
+    { id: nid(), x1: cl(b.x0, 0.02, 0.98), y1: by, x2: cl(b.x1, 0.02, 0.98), y2: by, kind: 'B', el, cm: null, time: null },
+  ];
+}
+// Abstand eines Höhenpfeils an Stelle x zu den schon gesetzten (nur die, die daneben liegen)
+const gapAt = (x, a, fixed) => fixed.filter(f => beside(a, f)).reduce((m, f) => Math.min(m, Math.abs(hX(f) - x)), 1);
+// setzt den Höhenpfeil a auf die beste der Stellen xs; reicht keine, wird von der besten nach außen geschoben
+function placeH(a, xs, fixed, gap = H_GAP) {
+  const set = x => { const d = x - hX(a); a.x1 += d; a.x2 += d; };
+  const ok = xs.find(x => gapAt(x, a, fixed) >= gap);
+  if (ok != null) { set(ok); return; }
+  let best = xs[0]; for (const x of xs) if (gapAt(x, a, fixed) > gapAt(best, a, fixed)) best = x;
+  const near = fixed.filter(f => beside(a, f)).sort((p, q) => Math.abs(hX(p) - best) - Math.abs(hX(q) - best))[0];
+  if (near) {
+    const dir = best >= hX(near) ? 1 : -1, want = cl(hX(near) + dir * gap, 0.02, 0.98), other = cl(hX(near) - dir * gap, 0.02, 0.98);
+    best = gapAt(want, a, fixed) >= gapAt(other, a, fixed) ? want : other;
+  }
+  set(best);
+}
+// objs: [{type:'door'|'window'|'balcony', box}] aus detect(); doorArrows: fertige Tür-Pfeile (H, B) statt eines Tür-Rahmens,
+// z. B. die gelernte Vorlage, wenn die KI nur das Türblatt gefunden hat
+export function arrowsFromDetect(objs, doorArrows = null) {
+  const wins = objs.filter(o => o.type === 'window').sort((a, b) => a.box.x0 - b.box.x0);
+  const door = objs.find(o => o.type === 'door' || o.type === 'balcony');
+  const out = [], fixed = [];
+  wins.forEach((o, i) => {
+    const pair = kiArrows(o.box, wins.length > 1 ? `Fenster ${i + 1}` : 'Fenster', false);
+    placeH(pair[0], [cl(o.box.x0, 0.02, 0.98), cl(o.box.x1, 0.02, 0.98)], fixed); fixed.push(pair[0]); out.push(...pair);
+  });
+  if (door) {
+    const pair = kiArrows(door.box, door.type === 'balcony' ? 'Balkontür' : 'Tür', true);
+    placeH(pair[0], [cl(door.box.x0, 0.02, 0.98), cl(door.box.x1, 0.02, 0.98)], fixed); out.push(...pair);
+  } else if (doorArrows && doorArrows.length) {
+    const h = doorArrows.find(a => a.kind === 'H');
+    if (h) placeH(h, [hX(h)], fixed);
+    out.push(...doorArrows);
+  }
+  return out;
+}
+
 export const TEMPLATES = {
   'Tür': () => arrowsFromObjects([{ type: 'door', box: { x0: 0.12, y0: 0.04, x1: 0.88, y1: 0.97 } }]),
   'Fenster': () => arrowsFromObjects([{ type: 'window', box: { x0: 0.28, y0: 0.22, x1: 0.72, y1: 0.6 } }]),
