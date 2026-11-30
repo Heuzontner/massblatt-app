@@ -840,13 +840,14 @@ input.gract { outline:3px solid var(--yellow); }
     <div class="row2" style="margin-top:8px"><button class="ghost" id="gcalLogin">Bei Google anmelden</button><button class="ghost" id="gcalOff">Abmelden</button></div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="ghost" id="gcalCals" style="flex:1">Kalender auswählen</button><span class="mute" id="gcalCalsState" style="flex:1;font-size:13px"></span></div>
     <p class="mute" style="margin:6px 0 0">Danach stehen die heutigen Termine oben auf der Startseite (antippen = Projekt anlegen, „Tag vorbereiten“ = alle auf einmal); 📅 zeigt die nächsten 7 Tage.</p>
-    <!-- 3.27.0 Abrechnungsliste (Manuel 30.11.) -->
+    <!-- 3.27.0 Abrechnungsliste (Manuel 30.11.) · 3.28.0 ohne Google-Anmeldung: feste Adresse der Tabelle -->
     <label class="f" style="margin-top:22px">Abrechnungsliste (Google Tabelle)</label>
-    <label style="display:flex;gap:10px;align-items:center;margin:0 0 6px"><input type="checkbox" id="sBill" style="width:auto"> Beim Dropbox-Upload fragen, ob das Massblatt auf die Abrechnungsliste soll</label>
-    <p class="mute" id="billState" style="margin:0 0 6px"></p>
+    <label style="display:flex;gap:10px;align-items:center;margin:0 0 8px"><input type="checkbox" id="sBill" style="width:auto"> Beim Dropbox-Upload fragen, ob das Massblatt auf die Abrechnungsliste soll</label>
+    <input id="billUrl" placeholder="Adresse der Tabelle (https://script.google.com/…/exec)" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="url">
+    <p class="mute" id="billState" style="margin:6px 0"></p>
     <div class="row2"><button class="ghost" id="billSync">Jetzt eintragen</button><button class="ghost" id="billOpen">Tabelle öffnen</button></div>
-    <button class="ghost" id="billEnable" style="width:100%;margin-top:8px;display:none">Google Tabellen einschalten …</button>
-    <p class="mute" style="margin:6px 0 0">Datum + Adresse je hochgeladenem Massblatt, ein Blatt je Monat. Die App legt die Tabelle „Massblatt Abrechnung“ selbst an und sieht nur diese eine Datei. Braucht die Google-Anmeldung von oben (Client-ID); einmalig im Google-Projekt „Google Sheets API“ und „Google Drive API“ einschalten.</p>
+    <button class="ghost" id="billHelp" style="width:100%;margin-top:8px">Anleitung (einmal einrichten)</button>
+    <p class="mute" style="margin:6px 0 0">Datum + Adresse je hochgeladenem Massblatt, ein Blatt je Monat. Kein Einloggen nötig: die App schickt die Zeile direkt an deine Tabelle.</p>
     <label class="f" style="margin-top:22px">Projekt aus Datei wiederherstellen</label>
     <button class="ghost" id="imProjBtn" style="width:100%">Projekt importieren</button>
     <input type="file" id="imProjFile" accept=".json,.massblatt,application/json" hidden>

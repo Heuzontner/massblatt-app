@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Abrechnungsliste einrichten – Massblatt</title>
+<style>
+  :root { --bg:#12171c; --panel:#191f26; --panel2:#222b34; --line:#2c3742; --text:#e8eef2; --mute:#9fb0bc; --yellow:#f5c400; --ok:#3ecf8e; --warn:#ffb020; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; text-wrap:balance; }
+  .lead { color:var(--mute); margin:0 0 26px; }
+  ol { list-style:none; counter-reset:s; padding:0; margin:0; }
+  ol > li { counter-increment:s; position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px 16px 62px; margin:0 0 12px; }
+  ol > li::before { content:counter(s); position:absolute; left:16px; top:15px; width:32px; height:32px; border-radius:50%; background:var(--yellow); color:#111; font-weight:700; display:grid; place-items:center; }
+  li b { color:#fff; }
+  .path { display:inline-block; background:var(--panel2); border-radius:8px; padding:1px 8px; white-space:nowrap; }
+  .hint { color:var(--mute); font-size:15px; margin:6px 0 0; }
+  textarea, input { width:100%; background:#0d1115; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:12px; font:13px/1.45 ui-monospace, Consolas, monospace; }
+  textarea { height:190px; resize:vertical; margin-top:10px; }
+  input { font:15px system-ui, sans-serif; margin-top:10px; }
+  button, a.btn { display:inline-block; border:0; border-radius:10px; padding:12px 18px; font:600 16px system-ui, sans-serif; cursor:pointer; text-decoration:none; margin:10px 8px 0 0; }
+  .pri { background:var(--yellow); color:#111; } .ghost { background:var(--panel2); color:var(--text); }
+  #res { margin:10px 0 0; font-weight:600; min-height:1.5em; } #res.ok { color:var(--ok); } #res.bad { color:var(--warn); }
+  a { color:#6cc4ff; }
+  @media (max-width:520px) { ol > li { padding-left:56px; } h1 { font-size:24px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Abrechnungsliste einrichten</h1>
+  <p class="lead">Einmal am PC, etwa 5 Minuten. Danach trägt die Massblatt-App jedes hochgeladene Massblatt von selbst mit Datum und Adresse in deine Google-Tabelle ein – ohne Einloggen.</p>
+  <ol>
+    <li><b>Neue Tabelle anlegen.</b> Bei Google angemeldet <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> öffnen. Oben links auf „Unbenannte Tabelle“ klicken und <b>Massblatt Abrechnung</b> eintippen.</li>
+    <li><b>Skript-Fenster öffnen.</b> Im Menü der Tabelle: <span class="path">Erweiterungen → Apps Script</span>. Es geht ein neuer Tab auf.</li>
+    <li><b>Skript einfügen.</b> Im neuen Tab alles löschen, was im großen Textfeld steht. Dann hier auf „Skript kopieren“ klicken, drüben einfügen (Strg + V) und speichern (Strg + S).
+      <textarea id="code" readonly spellcheck="false">Skript wird geladen …</textarea>
+      <button class="pri" id="copy">Skript kopieren</button>
+    </li>
+    <li><b>Bereitstellen.</b> Oben rechts <span class="path">Bereitstellen → Neue Bereitstellung</span>. Links neben „Typ auswählen“ auf das Zahnrad klicken → <b>Web-App</b>. Dann einstellen:
+      <br>„Ausführen als“: <b>Ich</b> &nbsp;·&nbsp; „Wer hat Zugriff“: <b>Jeder</b>
+      <br>und auf „Bereitstellen“ klicken.
+      <p class="hint">Wichtig ist „Jeder“ (nicht „Jeder mit Google-Konto“) – sonst kommt die App nicht durch.</p></li>
+    <li><b>Zugriff erlauben.</b> Google fragt einmal nach: „Zugriff autorisieren“ → dein Konto wählen → „Erweitert“ → „Zu … wechseln (unsicher)“ → „Zulassen“.
+      <p class="hint">Die Warnung kommt bei jedem selbst eingefügten Skript. Dieses darf nur diese eine Tabelle bearbeiten.</p></li>
+    <li><b>Adresse kopieren und prüfen.</b> Google zeigt jetzt die „Web-App-URL“ (endet mit <span class="path">/exec</span>). Kopieren und hier einfügen:
+      <input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+      <button class="pri" id="test">Verbindung prüfen</button><a class="btn ghost" id="mail" href="#">Per Mail an mich schicken</a>
+      <p id="res"></p></li>
+    <li><b>In der Massblatt-App eintragen.</b> Am Handy und am Tablet: <span class="path">⚙ → Cloud → Abrechnungsliste</span>. Die Adresse einfügen und das Häkchen „Beim Dropbox-Upload fragen …“ setzen. Fertig.
+      <p class="hint">Ab jetzt kommt bei jedem Dropbox-Upload das Fenster mit dem Häkchen „Auf die Abrechnungsliste“.</p></li>
+  </ol>
+</main>
+<script>
+  const $ = s => document.querySelector(s), res = (t, c) => { $('#res').textContent = t; $('#res').className = c || ''; };
+  fetch('./abrechnung-skript.js', { cache: 'no-store' }).then(r => r.text()).then(t => { $('#code').value = t; }).catch(() => { $('#code').value = 'Skript konnte nicht geladen werden – Seite neu laden.'; });
+  $('#copy').onclick = async () => {
+    const t = $('#code'); t.select();
+    try { await navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); }
+    $('#copy').textContent = 'Kopiert ✓'; setTimeout(() => { $('#copy').textContent = 'Skript kopieren'; }, 2500);
+  };
+  const HOOK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
+  $('#test').onclick = async () => {
+    const u = $('#url').value.trim();
+    if (!HOOK.test(u)) { res('Das ist nicht die Web-App-URL – sie beginnt mit https://script.google.com/macros/s/ und endet mit /exec.', 'bad'); return; }
+    res('Prüfe …');
+    try {
+      const j = await (await fetch(u, { redirect: 'follow' })).json();
+      if (j && j.ok && j.app === 'massblatt-abrechnung') res('✓ Verbindung steht. Diese Adresse in der Massblatt-App einfügen.', 'ok'); else res('Die Adresse antwortet, aber nicht mit dem Abrechnungs-Skript. Ist das Skript eingefügt und gespeichert?', 'bad');
+    } catch (e) { res('Nicht erreichbar. Beim Bereitstellen muss bei „Wer hat Zugriff“ „Jeder“ gewählt sein.', 'bad'); }
+  };
+  $('#mail').onclick = e => {
+    const u = $('#url').value.trim(); if (!HOOK.test(u)) { e.preventDefault(); res('Zuerst die Web-App-URL einfügen.', 'bad'); return; }
+    $('#mail').href = 'mailto:?subject=' + encodeURIComponent('Massblatt – Adresse der Abrechnungsliste') + '&body=' + encodeURIComponent('In der Massblatt-App einfügen (⚙ → Cloud → Abrechnungsliste):\n\n' + u);
+  };
+</script>
+</body>
+</html>

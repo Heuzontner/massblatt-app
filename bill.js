@@ -1,26 +1,47 @@
-// Abrechnungsliste (3.27.0, Manuel 30.11.): Massblätter, die in die Dropbox hochgeladen werden, kommen auf Wunsch (Häkchen im
-// Upload-Fenster) mit Datum + Adresse in eine Google-Tabelle „Massblatt Abrechnung“ – ein Blatt je Monat („2026-11“), fürs Abrechnen
+// Abrechnungsliste (3.27.0 / 3.28.0, Manuel 30.11.): Massblätter, die in die Dropbox hochgeladen werden, kommen auf Wunsch (Häkchen im
+// Upload-Fenster) mit Datum + Adresse in die Google-Tabelle „Massblatt Abrechnung“ – ein Blatt je Monat („2026-11“), fürs Abrechnen
 // am Monatsende. Nur für Manuel gedacht: die Funktion ist aus, bis man sie in ⚙ einschaltet.
 //
-// Ablauf: Der Eintrag wird zuerst am Gerät gemerkt (geht ohne Netz und ohne Google-Anmeldung). In die Tabelle geschrieben wird er,
-// sobald eine gültige Google-Anmeldung da ist. Das Schreiben ist wiederholbar: jede Zeile trägt in der ausgeblendeten Spalte C die
-// Projekt-ID – steht sie schon im Monatsblatt, wird die Zeile aktualisiert statt doppelt angelegt.
-// Zugriff: Google-Berechtigung „drive.file“ – die App sieht nur Dateien, die sie selbst angelegt hat, nicht das übrige Google Drive.
+// 3.28.0 – „ohne API“: Die erste Fassung schrieb über die Google-Anmeldung (Sheets-API). Die hält im Browser nur eine Stunde, Manuel hätte
+// sich laufend neu anmelden müssen („ich muss mich also alle Stunden einloggen?“). Jetzt schreibt die App über eine feste Adresse:
+// In der Tabelle liegt ein kleines Skript (abrechnung-skript.js, als Web-App bereitgestellt), die App schickt ihm die Zeilen.
+// Keine Anmeldung, kein Ablaufen – auch nachträgliche Uploads nach einem Funkloch gehen von selbst durch.
+//
+// Ablauf: Der Eintrag wird zuerst am Gerät gemerkt (geht ohne Netz). Geschickt wird, sobald Netz da ist. Das Schicken ist wiederholbar:
+// jede Zeile trägt die Projekt-ID; steht sie schon im Monatsblatt, überschreibt das Skript die Zeile statt eine zweite anzulegen.
 import { db } from './db.js';
-import { gcal } from './gcal.js';
 
 const KEY = 'bill';
 export const BILL_TITLE = 'Massblatt Abrechnung';
-const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
-const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 const KEEP = 600; // so viele Einträge merkt sich das Gerät (ältere erledigte fallen heraus; in der Tabelle bleiben sie)
+const HOOK = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
 
-const load = async () => { const s = await db.setting(KEY); return s && Array.isArray(s.items) ? s : { sheetId: '', items: [] }; };
+const load = async () => { const s = await db.setting(KEY); return s && Array.isArray(s.items) ? s : { hook: '', sheetUrl: '', items: [] }; };
 const store = s => db.setting(KEY, s);
+// Alle Änderungen am gemerkten Stand laufen nacheinander durch diese eine Schlange (lesen → ändern → speichern am Stück).
+// Sonst kann ein Eintrag verloren gehen, wenn z. B. gerade ein Nachtragen fertig wird, während ein neuer Upload seinen Eintrag merkt:
+// beide lesen den alten Stand, der spätere Speichervorgang überschreibt den früheren. Im Test einmal so passiert (Eintrag fehlte in der Tabelle).
+let chain = Promise.resolve();
+function mutate(fn) {
+  const run = chain.then(async () => { const s = await load(); const r = await fn(s); await store(s); return r; });
+  chain = run.catch(() => { }); return run;
+}
 const pad = n => String(n).padStart(2, '0');
 export const isoDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const deDay = iso => { const [y, m, d] = String(iso).split('-'); return `${d}.${m}.${y}`; };
-const tabRange = (tab, a1) => encodeURIComponent(`'${tab}'!${a1}`);
+
+// Aufruf der Tabellen-Adresse. Bewusst ohne eigene Kopfzeilen (Text als Inhalt): so fragt der Browser nicht vorab nach (das kann das
+// Skript nicht beantworten). Fehler tragen .unreachable (kein Netz / kein Zugriff) oder .bad (Adresse antwortet, aber nicht das Skript).
+async function call(url, body) {
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 30000);
+  let res;
+  try { res = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ac.signal } : { redirect: 'follow', signal: ac.signal }); }
+  catch (e) { const er = new Error('Tabelle nicht erreichbar'); er.unreachable = true; throw er; }
+  finally { clearTimeout(timer); }
+  let j = null; try { j = JSON.parse(await res.text()); } catch (e) { }
+  if (!j || typeof j.ok !== 'boolean') { const er = new Error(res.status === 404 ? 'Unter dieser Adresse gibt es nichts (404)' : 'Die Adresse antwortet nicht wie die Abrechnungs-Tabelle'); er.bad = true; throw er; }
+  return j;
+}
 
 let busy = null;
 export const bill = {
@@ -28,87 +49,59 @@ export const bill = {
   async items() { return (await load()).items; },
   async get(id) { return (await load()).items.find(x => x.id === id) || null; },
   async pending() { return (await load()).items.filter(x => !x.synced); },
-  async url() { const s = await load(); return s.sheetId ? `https://docs.google.com/spreadsheets/d/${s.sheetId}/edit` : ''; },
+  async hook() { return (await load()).hook || ''; },
+  async url() { return (await load()).sheetUrl || ''; },
+  validHook(u) { return HOOK.test(String(u || '').trim()); },
+  // Adresse der Tabelle merken ('' = entfernen). Liefert false, wenn sie nicht nach einer Web-App-Adresse aussieht.
+  async setHook(u) {
+    u = String(u || '').trim(); if (u && !HOOK.test(u)) return false;
+    await mutate(s => { if (s.hook !== u) { s.hook = u; s.sheetUrl = ''; } }); return true;
+  },
+  // Verbindung prüfen: antwortet unter der Adresse das Skript? Merkt sich dabei den Link zur Tabelle.
+  async check() {
+    const s = await load(); if (!s.hook) return { ok: false, need: 'hook' };
+    try { const j = await call(s.hook); if (j.url) await mutate(c => { if (c.hook === s.hook) c.sheetUrl = j.url; }); return { ok: !!j.ok, url: j.url || '', err: j.ok ? '' : (j.error || 'Fehler im Skript') }; }
+    catch (e) { return { ok: false, err: e.message, unreachable: !!e.unreachable, bad: !!e.bad }; }
+  },
 
   // Eintrag merken. Gibt es das Projekt schon: Datum bleibt (das erste Hochladen zählt), nur eine geänderte Adresse wird nachgezogen.
   async add({ id, addr, date }) {
     if (!id) return null;
-    const s = await load(); addr = String(addr || '').trim();
-    let it = s.items.find(x => x.id === id);
-    if (it) { if (it.addr !== addr) { it.addr = addr; it.synced = false; } }
-    else { it = { id, date: date || isoDay(), addr, t: Date.now(), synced: false }; s.items.push(it); }
-    if (s.items.length > KEEP) { const drop = s.items.length - KEEP; let n = 0; s.items = s.items.filter(x => x.synced && n < drop ? (n++, false) : true); }
-    await store(s); return it;
+    addr = String(addr || '').trim();
+    return mutate(s => {
+      let it = s.items.find(x => x.id === id);
+      if (it) { if (it.addr !== addr) { it.addr = addr; it.synced = false; } }
+      else { it = { id, date: date || isoDay(), addr, t: Date.now(), synced: false }; s.items.push(it); }
+      if (s.items.length > KEEP) { const drop = s.items.length - KEEP; let n = 0; s.items = s.items.filter(x => x.synced && n < drop ? (n++, false) : true); }
+      return it;
+    });
   },
-  async remove(id) { const s = await load(); s.items = s.items.filter(x => x.id !== id); await store(s); },
+  async remove(id) { await mutate(s => { s.items = s.items.filter(x => x.id !== id); }); },
 
-  // Wartende Einträge in die Tabelle schreiben. Ergebnis: { ok: geschrieben, pending: noch offen, err, enableUrl, need }
-  //  need = 'login' → keine gültige Google-Anmeldung mit Tabellen-Berechtigung
-  //  enableUrl → Google Tabellen ist im Google-Projekt noch nicht eingeschaltet (Adresse zum Einschalten)
-  sync() { if (!busy) busy = this._sync().finally(() => { busy = null; }); return busy; },
+  // Wartende Einträge an die Tabelle schicken. Ergebnis: { ok: eingetragen, pending: noch offen, err, need, unreachable, bad }
+  //  need = 'hook' → die Adresse der Tabelle fehlt noch (⚙ Cloud)
+  // Läuft schon ein Nachtragen, wird danach noch einmal nachgesehen – ein Eintrag, der währenddessen dazukam, bleibt so nicht liegen.
+  sync() {
+    if (busy) return busy.then(() => this.sync());
+    busy = this._sync().finally(() => { busy = null; }); return busy;
+  },
   async _sync() {
-    let s = await load(); const todo = s.items.filter(x => !x.synced);
+    await chain; // laufende Änderungen zuerst fertig werden lassen
+    const s = await load(), todo = s.items.filter(x => !x.synced);
     if (!todo.length) return { ok: 0, pending: 0 };
-    if (!navigator.onLine) return { ok: 0, pending: todo.length, err: 'kein Netz' };
-    if (!gcal.canSheets) return { ok: 0, pending: todo.length, need: 'login' };
-    let ok = 0;
-    try {
-      const months = [...new Set(todo.map(x => x.date.slice(0, 7)))].sort();
-      let meta = await this._file(s, months[0]); s = await load();
-      for (const m of months) {
-        let tab = meta.sheets.find(x => x.title === m);
-        if (!tab) { tab = await this._addTab(s.sheetId, m); meta.sheets.push(tab); }
-        const got = await gcal.api('GET', `${SHEETS}/${s.sheetId}/values/${tabRange(m, 'C2:C')}`);
-        const ids = (got.values || []).map(r => (r && r[0]) || '');
-        for (const it of todo.filter(x => x.date.slice(0, 7) === m)) {
-          const row = [deDay(it.date), it.addr, it.id], i = ids.indexOf(it.id);
-          if (i >= 0) await gcal.api('PUT', `${SHEETS}/${s.sheetId}/values/${tabRange(m, `A${i + 2}:C${i + 2}`)}?valueInputOption=USER_ENTERED`, { values: [row] });
-          else { await gcal.api('POST', `${SHEETS}/${s.sheetId}/values/${tabRange(m, 'A:C')}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, { values: [row] }); ids.push(it.id); }
-          // gleich festhalten (frisch lesen: inzwischen kann ein weiterer Eintrag dazugekommen sein)
-          const cur = await load(); const c = cur.items.find(x => x.id === it.id); if (c && c.addr === it.addr) { c.synced = Date.now(); await store(cur); } ok++;
-        }
-      }
-    } catch (e) {
-      const left = (await load()).items.filter(x => !x.synced).length;
-      return { ok, pending: left, err: e.message, enableUrl: e.enableUrl || '', need: e.status === 401 ? 'login' : '' };
-    }
-    return { ok, pending: (await load()).items.filter(x => !x.synced).length };
-  },
-
-  // Tabelle holen: gemerkte ID prüfen → sonst unter den selbst angelegten Dateien suchen (z. B. vom anderen Gerät) → sonst neu anlegen
-  async _file(s, firstTab) {
-    if (s.sheetId) {
-      try { const m = await gcal.api('GET', `${SHEETS}/${s.sheetId}?fields=sheets.properties(sheetId,title)`); return { sheets: (m.sheets || []).map(x => x.properties) }; }
-      catch (e) { if (e.status !== 404 && e.status !== 403 || e.enableUrl) throw e; s.sheetId = ''; }
-    }
-    let id = '';
-    try {
-      const q = `name='${BILL_TITLE}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`;
-      const r = await gcal.api('GET', `${DRIVE}?${new URLSearchParams({ q, fields: 'files(id)', orderBy: 'createdTime', pageSize: '1' })}`);
-      if (r.files && r.files[0]) id = r.files[0].id;
-    } catch (e) { if (e.status === 401) throw e; } // Google Drive nicht eingeschaltet → dann eben eine eigene Tabelle je Gerät
-    let meta;
-    if (id) { const m = await gcal.api('GET', `${SHEETS}/${id}?fields=sheets.properties(sheetId,title)`); meta = { sheets: (m.sheets || []).map(x => x.properties) }; }
-    else {
-      const m = await gcal.api('POST', SHEETS, { properties: { title: BILL_TITLE, locale: 'de_AT', timeZone: 'Europe/Vienna' }, sheets: [{ properties: { title: firstTab } }] });
-      id = m.spreadsheetId; meta = { sheets: (m.sheets || []).map(x => x.properties) };
-      await this._initTab(id, meta.sheets[0].sheetId);
-    }
-    const cur = await load(); cur.sheetId = id; await store(cur); s.sheetId = id;
-    return meta;
-  },
-  async _addTab(id, title) {
-    const r = await gcal.api('POST', `${SHEETS}/${id}:batchUpdate`, { requests: [{ addSheet: { properties: { title, index: 0 } } }] });
-    const p = r.replies[0].addSheet.properties; await this._initTab(id, p.sheetId); return { sheetId: p.sheetId, title };
-  },
-  // Kopfzeile „Datum | Adresse | ID“ (fett, fixiert), Spaltenbreiten, Spalte C (ID) ausblenden
-  async _initTab(id, gid) {
-    const cell = t => ({ userEnteredValue: { stringValue: t }, userEnteredFormat: { textFormat: { bold: true } } });
-    const col = (a, b, props, fields) => ({ updateDimensionProperties: { range: { sheetId: gid, dimension: 'COLUMNS', startIndex: a, endIndex: b }, properties: props, fields } });
-    await gcal.api('POST', `${SHEETS}/${id}:batchUpdate`, { requests: [
-      { updateCells: { rows: [{ values: [cell('Datum'), cell('Adresse'), cell('ID')] }], fields: 'userEnteredValue,userEnteredFormat.textFormat.bold', start: { sheetId: gid, rowIndex: 0, columnIndex: 0 } } },
-      { updateSheetProperties: { properties: { sheetId: gid, gridProperties: { frozenRowCount: 1 } }, fields: 'gridProperties.frozenRowCount' } },
-      col(0, 1, { pixelSize: 110 }, 'pixelSize'), col(1, 2, { pixelSize: 460 }, 'pixelSize'), col(2, 3, { hiddenByUser: true }, 'hiddenByUser'),
-    ] });
+    if (!s.hook) return { ok: 0, pending: todo.length, need: 'hook' };
+    if (!navigator.onLine) return { ok: 0, pending: todo.length, err: 'kein Netz', unreachable: true };
+    let j;
+    try { j = await call(s.hook, { rows: todo.map(x => ({ id: x.id, date: x.date, addr: x.addr })) }); }
+    catch (e) { return { ok: 0, pending: todo.length, err: e.message, unreachable: !!e.unreachable, bad: !!e.bad }; }
+    if (!j.ok) return { ok: 0, pending: todo.length, err: j.error || 'Fehler im Skript der Tabelle' };
+    // festhalten – frisch lesen: inzwischen kann ein Eintrag dazugekommen oder seine Adresse geändert worden sein
+    const done = new Set(j.done || []), sent = new Map(todo.map(x => [x.id, x.addr]));
+    return mutate(cur => {
+      let ok = 0;
+      for (const it of cur.items) if (!it.synced && done.has(it.id) && sent.get(it.id) === it.addr) { it.synced = Date.now(); ok++; }
+      if (j.url && cur.hook === s.hook) cur.sheetUrl = j.url;
+      return { ok, pending: cur.items.filter(x => !x.synced).length };
+    });
   },
 };
