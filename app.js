@@ -10,9 +10,9 @@ import { PIN } from './pin.js';
 import { dropbox, DbxError } from './dropbox.js';
 import { gcal, parseAddress } from './gcal.js';
 
-const VERSION = '3.25.2';
+const VERSION = '3.26.0';
 // Neu in dieser Version – wird nach dem Update einmal angezeigt (Idee 15)
-const NEWS = ['Grundriss: beim Eintippen von Maßen erscheint gleich der Nummernblock statt der Buchstaben', 'Grundriss: Außenwand ist jetzt standardmäßig 10 cm stark statt 30 cm (je Grundriss änderbar); der Raumstempel sitzt bei verwinkelten Räumen in der Raumfläche statt am Rand', 'Kamera: der Sucher zeigt jetzt das ganze Bild – genau das, was aufs Foto kommt (vorher waren die Ränder abgeschnitten, 0,5× sah aus wie 1×)', 'Kamera: Zoom 0,5× / 1× / 2× – 0,5× (Weitwinkel) ist beim Öffnen eingestellt. Zeigt dein Gerät kein 0,5×, unter ⚙ Kamera bei „Weitwinkel-Kamera (0,5×)“ die richtige Kamera wählen', 'Pfeil-Vorschlag „KI Test“ hat aus deinen eigenen Massblatt-Fotos gelernt: an 40 Prüf-Fotos findet er jetzt 49 von 54 Türen und Fenstern (vorher 31) und setzt die Kanten genauer. Das neue Modell lädt beim ersten Mal einmal neu (14 MB)', 'Raumliste: Raum 2 Sekunden halten und loslassen = ändern oder löschen; halten und ziehen = an eine andere Stelle schieben', 'Alle Hinweise oben in der Mitte stehen jetzt auf heller, leicht durchsichtiger Fläche – gut lesbar auch über der Kamera (grün, gelb und rot bleiben)', 'Raumliste: einen Raum 2 Sekunden halten – dann lassen sich Raumname und Kürzel ändern (in der Kamera und bei „Raum ändern“)', 'Kamera läuft flüssiger: kleineres Sucherbild, und die PDF-Vorbereitung rechnet nicht mehr, während die Kamera offen ist', '„Standort wird gesucht“ steht jetzt gut sichtbar auf heller Fläche', 'Raumliste: das erste Kinderzimmer heißt „Kz“ statt „Kz1“ (das zweite bleibt „Kz2“)', 'Grundriss: „✏ Zeichnen“ – erst die Form des Raums mit dem Finger antippen (Linien werden von selbst gerade, Ecken lassen sich verschieben), dann zeigt die App Wand für Wand in Orange, was zu messen ist. Die Richtung musst du nicht mehr tippen', 'Projektliste: Projekt nach rechts wischen = löschen – immer mit Rückfrage, es landet im Papierkorb', 'Grundriss: „🎓 Üben“ – Übungs-Grundriss mit Anleitung, die Schritt für Schritt sagt, was zu tun ist (geht auch ohne Laser)', 'Massblatt-PDF, Deckblatt neu geordnet: links die Baustelle (Projekt, PLZ + Ort, Datum), rechts getrennt der Auftraggeber (Kontakt, Firma, Anschrift)', 'Massblatt-PDF: Postleitzahl und Ort der Wohnung stehen am Deckblatt (Zeile „Ort:“). Fehlen sie, wird die Ampel gelb und die App fragt vor PDF und Dropbox nach', 'Laser verbunden zeigt nur noch der grüne Punkt – keine Meldung, kein Fenster mehr (Tipps zum Laser unter ⚙ Laser)', 'Grundriss: Räume ohne Tür mit dem Finger an die richtige Wand schieben – sie docken von selbst an (↻ dreht)', 'Grundriss: Wandansicht – jede Wand von vorne mit Tür, Fenster, Parapet und Dachschräge (Wand antippen → Wandansicht; eigenes Blatt im PDF, Layer ANSICHT im DXF)', 'Grundriss: Foto und Notiz je Raum (unter „＋ Mehr“), beides kommt ins PDF; eigenes Logo im Schriftfeld als Option beim Ausgeben', 'Grundriss: Tür- und Fensterhöhen, Parapet und Laibungstiefe messen – als zusätzliche Schritte beim Einsetzen (jeder überspringbar). Im Plan steht dann z. B. „80/200“, die Wandflächen rechnen mit den echten Höhen', 'Grundriss: Tür und Fenster einsetzen geht jetzt Schritt für Schritt in einem Fenster – es sagt dir mit Bild, was du als Nächstes misst, bis die Tür oder das Fenster in der Wand sitzt', 'Grundriss: jede Wand antippen (im Bild oder in der Leiste) und löschen – auch mitten im Raum und im fertigen Raum', 'Grundriss: „↶“ nimmt Wand für Wand zurück, „↷“ holt die zuletzt gelöschte wieder her', 'Meldungen farbig: grün = in der Dropbox, gelb = kein Netz (wird später hochgeladen), rot = Fehler', 'Neuer Knopf „Netz“ im Projekt (neben „Laser“): zeigt, ob wirklich Internet da ist, merkt sich den Namen deines Hotspots und versucht am Android-Tablet die WLAN-Einstellungen zu öffnen. Ehrlich: selbst mit dem Hotspot verbinden darf keine Web-App – im Knopf stehen Tipps, damit das Tablet von selbst verbindet', 'Kommt das Netz zurück, laden wartende PDFs wie bisher von selbst in die Dropbox', 'Grundriss-Ansicht: Zwischenwände so dick wie eingestellt (nicht mehr doppelt), Tür- und Fensteröffnungen gehen ganz durch die Wand – wie schon im PDF und DXF', 'Dropbox-Upload geschafft: die Bestätigung erscheint jetzt groß auf grüner Fläche', 'Grundriss: Durchgang ohne Tür, Räume Wand an Wand, Kontrollmaß, Rechteck-Schnellstart, Diagonalen bei mehr als vier Wänden', 'Grundriss: Kopie/Spiegelkopie, Nische/Vorsprung, Säulen, Kamine, Schächte, Heizkörper, Sanitär, Treppe, Dachschräge', 'Grundriss: Raumliste und Wandflächen im PDF, schraffierte Wände im DXF, Bild in hoher Auflösung, Zoomen mit zwei Fingern', 'Grundriss: Suche und Archiv, aus Massblatt-Projekt oder Kalendertermin anlegen, Türbreiten aus dem Massblatt als Vorschlag', 'Grundriss-DXF: jede Wand ist nur noch einmal bemaßt', 'Grundriss-DXF: Wände verbundener Räume sind zu einer Wandfläche verschmolzen, Tür- und Fensteröffnungen gehen ganz durch die Wand', 'Grundriss: Wände mit Stärke, Maßketten, Nordpfeil; PDF mit Planrahmen, Schriftfeld und Maßstabsbalken', 'Grundriss: richtige Tür- und Fenstersymbole (Türblatt mit Aufschlag, Fensterrahmen), Raumhöhe je Raum, Raumstempel mit Fläche, Umfang und Rh – auch in PDF und DXF', 'Fotoliste: das erste Foto eines Raums heißt nur „Kz1“, erst das zweite „Kz1-2“', 'Grundriss Stufe 3: maßstäbliches PDF und DXF für BricsCAD, Ablage in der Dropbox unter Grundrisse/Kunde; Grundrisse sind jetzt in der Gesamt-Sicherung', 'Grundriss Stufe 2: Türen und Fenster auf die Wand setzen, Räume hängen sich über ihre Türen zur ganzen Wohnung zusammen (mit Kontrolle, ob es aufgeht)', 'Grundriss: Richtung nur noch per Tippen (links/rechts); „↶ Richtung ändern“ nimmt die letzte Richtung zurück', 'Neuer Reiter „Grundriss“: Raum für Raum mit dem Laser ablaufen, die App zeichnet mit und rechnet die Fläche (getrennt vom Massblatt)', 'Straßen offline: mehrere Orte auf einmal auswählen und laden; ist der Server ausgelastet, werden Ausweich-Server probiert', 'Foto wird sofort beim Auslösen gemacht – kein Stillhalten mehr danach', 'Nach „Wohnung fertig“ öffnet sich gleich der nächste Kalendertermin', 'Ungewöhnlicher Laserwert: Vibration, nochmal messen (derselbe Wert gilt dann)', '„＋ Foto hier“ für ein weiteres Foto im selben Raum; ohne Pfeil-Vorgabe geht es nach dem letzten Maß von selbst weiter', 'Abschluss schneller: PDF-Bilder werden schon während der Arbeit vorbereitet', 'Neuer Raum unter „Raum ändern“ im Foto wird jetzt auch dauerhaft gespeichert (Name + Kürzel)', 'Wohnung abschließen: „✓ Fertig“ oder „✓ Wohnung fertig“ 3 Sekunden halten – PDF in die Dropbox, neues Projekt', 'Räume selbst hinzufügen (Name + Kürzel), in der Kamera und in den Einstellungen', 'Kalender versteht „Hornikweg 6/EG/1“ und „Top: G 08 - T 049“, Kunde am Anfang des Termins', 'Kamera-Zoom, Bildschirm bleibt an, Größe der Maßzahlen wählbar, Speicher-Warnung', 'Einstellungen mit PIN schützen, Querformat fürs Tablet, Englisch, Übungsprojekt mit Anleitung', 'PDF: Räume immer in fester Reihenfolge'];
+const NEWS = ['Projekt: Stockwerk und Wohnung zum Auswählen (zwei Auswahlfelder unter der Straße) – kein Eintippen mehr nötig. „andere …“ für Ausgefallenes', 'Grundriss: beim Eintippen von Maßen erscheint gleich der Nummernblock statt der Buchstaben', 'Grundriss: Außenwand ist jetzt standardmäßig 10 cm stark statt 30 cm (je Grundriss änderbar); der Raumstempel sitzt bei verwinkelten Räumen in der Raumfläche statt am Rand', 'Kamera: der Sucher zeigt jetzt das ganze Bild – genau das, was aufs Foto kommt (vorher waren die Ränder abgeschnitten, 0,5× sah aus wie 1×)', 'Kamera: Zoom 0,5× / 1× / 2× – 0,5× (Weitwinkel) ist beim Öffnen eingestellt. Zeigt dein Gerät kein 0,5×, unter ⚙ Kamera bei „Weitwinkel-Kamera (0,5×)“ die richtige Kamera wählen', 'Pfeil-Vorschlag „KI Test“ hat aus deinen eigenen Massblatt-Fotos gelernt: an 40 Prüf-Fotos findet er jetzt 49 von 54 Türen und Fenstern (vorher 31) und setzt die Kanten genauer. Das neue Modell lädt beim ersten Mal einmal neu (14 MB)', 'Raumliste: Raum 2 Sekunden halten und loslassen = ändern oder löschen; halten und ziehen = an eine andere Stelle schieben', 'Alle Hinweise oben in der Mitte stehen jetzt auf heller, leicht durchsichtiger Fläche – gut lesbar auch über der Kamera (grün, gelb und rot bleiben)', 'Raumliste: einen Raum 2 Sekunden halten – dann lassen sich Raumname und Kürzel ändern (in der Kamera und bei „Raum ändern“)', 'Kamera läuft flüssiger: kleineres Sucherbild, und die PDF-Vorbereitung rechnet nicht mehr, während die Kamera offen ist', '„Standort wird gesucht“ steht jetzt gut sichtbar auf heller Fläche', 'Raumliste: das erste Kinderzimmer heißt „Kz“ statt „Kz1“ (das zweite bleibt „Kz2“)', 'Grundriss: „✏ Zeichnen“ – erst die Form des Raums mit dem Finger antippen (Linien werden von selbst gerade, Ecken lassen sich verschieben), dann zeigt die App Wand für Wand in Orange, was zu messen ist. Die Richtung musst du nicht mehr tippen', 'Projektliste: Projekt nach rechts wischen = löschen – immer mit Rückfrage, es landet im Papierkorb', 'Grundriss: „🎓 Üben“ – Übungs-Grundriss mit Anleitung, die Schritt für Schritt sagt, was zu tun ist (geht auch ohne Laser)', 'Massblatt-PDF, Deckblatt neu geordnet: links die Baustelle (Projekt, PLZ + Ort, Datum), rechts getrennt der Auftraggeber (Kontakt, Firma, Anschrift)', 'Massblatt-PDF: Postleitzahl und Ort der Wohnung stehen am Deckblatt (Zeile „Ort:“). Fehlen sie, wird die Ampel gelb und die App fragt vor PDF und Dropbox nach', 'Laser verbunden zeigt nur noch der grüne Punkt – keine Meldung, kein Fenster mehr (Tipps zum Laser unter ⚙ Laser)', 'Grundriss: Räume ohne Tür mit dem Finger an die richtige Wand schieben – sie docken von selbst an (↻ dreht)', 'Grundriss: Wandansicht – jede Wand von vorne mit Tür, Fenster, Parapet und Dachschräge (Wand antippen → Wandansicht; eigenes Blatt im PDF, Layer ANSICHT im DXF)', 'Grundriss: Foto und Notiz je Raum (unter „＋ Mehr“), beides kommt ins PDF; eigenes Logo im Schriftfeld als Option beim Ausgeben', 'Grundriss: Tür- und Fensterhöhen, Parapet und Laibungstiefe messen – als zusätzliche Schritte beim Einsetzen (jeder überspringbar). Im Plan steht dann z. B. „80/200“, die Wandflächen rechnen mit den echten Höhen', 'Grundriss: Tür und Fenster einsetzen geht jetzt Schritt für Schritt in einem Fenster – es sagt dir mit Bild, was du als Nächstes misst, bis die Tür oder das Fenster in der Wand sitzt', 'Grundriss: jede Wand antippen (im Bild oder in der Leiste) und löschen – auch mitten im Raum und im fertigen Raum', 'Grundriss: „↶“ nimmt Wand für Wand zurück, „↷“ holt die zuletzt gelöschte wieder her', 'Meldungen farbig: grün = in der Dropbox, gelb = kein Netz (wird später hochgeladen), rot = Fehler', 'Neuer Knopf „Netz“ im Projekt (neben „Laser“): zeigt, ob wirklich Internet da ist, merkt sich den Namen deines Hotspots und versucht am Android-Tablet die WLAN-Einstellungen zu öffnen. Ehrlich: selbst mit dem Hotspot verbinden darf keine Web-App – im Knopf stehen Tipps, damit das Tablet von selbst verbindet', 'Kommt das Netz zurück, laden wartende PDFs wie bisher von selbst in die Dropbox', 'Grundriss-Ansicht: Zwischenwände so dick wie eingestellt (nicht mehr doppelt), Tür- und Fensteröffnungen gehen ganz durch die Wand – wie schon im PDF und DXF', 'Dropbox-Upload geschafft: die Bestätigung erscheint jetzt groß auf grüner Fläche', 'Grundriss: Durchgang ohne Tür, Räume Wand an Wand, Kontrollmaß, Rechteck-Schnellstart, Diagonalen bei mehr als vier Wänden', 'Grundriss: Kopie/Spiegelkopie, Nische/Vorsprung, Säulen, Kamine, Schächte, Heizkörper, Sanitär, Treppe, Dachschräge', 'Grundriss: Raumliste und Wandflächen im PDF, schraffierte Wände im DXF, Bild in hoher Auflösung, Zoomen mit zwei Fingern', 'Grundriss: Suche und Archiv, aus Massblatt-Projekt oder Kalendertermin anlegen, Türbreiten aus dem Massblatt als Vorschlag', 'Grundriss-DXF: jede Wand ist nur noch einmal bemaßt', 'Grundriss-DXF: Wände verbundener Räume sind zu einer Wandfläche verschmolzen, Tür- und Fensteröffnungen gehen ganz durch die Wand', 'Grundriss: Wände mit Stärke, Maßketten, Nordpfeil; PDF mit Planrahmen, Schriftfeld und Maßstabsbalken', 'Grundriss: richtige Tür- und Fenstersymbole (Türblatt mit Aufschlag, Fensterrahmen), Raumhöhe je Raum, Raumstempel mit Fläche, Umfang und Rh – auch in PDF und DXF', 'Fotoliste: das erste Foto eines Raums heißt nur „Kz1“, erst das zweite „Kz1-2“', 'Grundriss Stufe 3: maßstäbliches PDF und DXF für BricsCAD, Ablage in der Dropbox unter Grundrisse/Kunde; Grundrisse sind jetzt in der Gesamt-Sicherung', 'Grundriss Stufe 2: Türen und Fenster auf die Wand setzen, Räume hängen sich über ihre Türen zur ganzen Wohnung zusammen (mit Kontrolle, ob es aufgeht)', 'Grundriss: Richtung nur noch per Tippen (links/rechts); „↶ Richtung ändern“ nimmt die letzte Richtung zurück', 'Neuer Reiter „Grundriss“: Raum für Raum mit dem Laser ablaufen, die App zeichnet mit und rechnet die Fläche (getrennt vom Massblatt)', 'Straßen offline: mehrere Orte auf einmal auswählen und laden; ist der Server ausgelastet, werden Ausweich-Server probiert', 'Foto wird sofort beim Auslösen gemacht – kein Stillhalten mehr danach', 'Nach „Wohnung fertig“ öffnet sich gleich der nächste Kalendertermin', 'Ungewöhnlicher Laserwert: Vibration, nochmal messen (derselbe Wert gilt dann)', '„＋ Foto hier“ für ein weiteres Foto im selben Raum; ohne Pfeil-Vorgabe geht es nach dem letzten Maß von selbst weiter', 'Abschluss schneller: PDF-Bilder werden schon während der Arbeit vorbereitet', 'Neuer Raum unter „Raum ändern“ im Foto wird jetzt auch dauerhaft gespeichert (Name + Kürzel)', 'Wohnung abschließen: „✓ Fertig“ oder „✓ Wohnung fertig“ 3 Sekunden halten – PDF in die Dropbox, neues Projekt', 'Räume selbst hinzufügen (Name + Kürzel), in der Kamera und in den Einstellungen', 'Kalender versteht „Hornikweg 6/EG/1“ und „Top: G 08 - T 049“, Kunde am Anfang des Termins', 'Kamera-Zoom, Bildschirm bleibt an, Größe der Maßzahlen wählbar, Speicher-Warnung', 'Einstellungen mit PIN schützen, Querformat fürs Tablet, Englisch, Übungsprojekt mit Anleitung', 'PDF: Räume immer in fester Reihenfolge'];
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 // Reihenfolge von Manuel (10.11.): Eingang, Raumhöhe, Vorraum, Bad/WC, Bad, WC, Abstellraum, Kinderzimmer 1/2, Schlafzimmer, Küche, Wohnzimmer, Esszimmer
@@ -624,13 +624,62 @@ Object.entries(fieldMap).forEach(([id, k]) => {
 });
 // ---------------- Adresse / Straßen merken ----------------
 // Projektname = "Straße Nr, PLZ Ort, Geschoß, WG" (so steht er am Deckblatt)
+// Nach der Adresswahl: fehlt die Hausnummer, weiter im Straßenfeld tippen; sonst Tastatur zu und die beiden Auswahlfelder kurz hervorheben
+function afterAddr() {
+  const el = $('#pStr');
+  if (!houseNo(el.value)) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); return; }
+  el.blur(); const r = $('#pFwRow'); r.classList.remove('hint'); void r.offsetWidth; r.classList.add('hint');
+}
 function updateNamePrev() {
   const p = S.project;
   // wie in Manuels Bosch-Maßblättern: Projekt = Straße + Hausnummer, Geschoß, WG (ohne PLZ/Ort)
   p.name = (p.str || '').split(',').map(x => x.trim()).filter(Boolean).join(', ');
   $('#pNamePrev').textContent = p.name ? 'Am PDF: ' + p.name : '';
   $('#projTitle').textContent = p.name || 'Neues Projekt';
+  syncFW();
 }
+// ---------------- Stockwerk + Wohnung als Auswahl (3.26.0, Manuel 30.11.) ----------------
+// Die Auswahl steht wie bisher im Straßenfeld: „Haydnstrasse 8, EG, WG 1“ – Projektname, PDF und Dropbox-Ordner bleiben gleich.
+// Schreibweise der Stockwerke laut Manuel: „1.OG“ (ohne Leerzeichen).
+const FLOORS = ['KG', 'EG', ...Array.from({ length: 10 }, (_, i) => `${i + 1}.OG`), 'DG'];
+const WGS = Array.from({ length: 40 }, (_, i) => `WG ${i + 1}`);
+const isWg = t => /^(wg|whg|top|w)\.?\s*\d/i.test(t);
+function parseFW(str) {
+  const parts = (str || '').split(',').map(x => x.trim()), base = parts.shift() || '', rest = parts.filter(Boolean);
+  const wi = rest.findIndex(isWg), wg = wi >= 0 ? rest.splice(wi, 1)[0] : '';
+  const floor = rest.length ? rest.shift() : '';
+  return { base, floor, wg, extra: rest };
+}
+function fillFW(sel, list, val) {
+  const opts = [['', '–'], ...list.map(x => [x, x])];
+  if (val && !list.includes(val)) opts.push([val, val]);
+  opts.push(['__other', 'andere …']);
+  sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); sel.value = val || '';
+}
+function syncFW() {
+  const f = $('#pFloor'), w = $('#pWg'); if (!f || !w) return;
+  const { floor, wg } = parseFW($('#pStr').value);
+  if (f.dataset.v !== floor || !f.options.length) { fillFW(f, FLOORS, floor); f.dataset.v = floor; }
+  if (w.dataset.v !== wg || !w.options.length) { fillFW(w, WGS, wg); w.dataset.v = wg; }
+}
+async function pickFW(which) {
+  const sel = $(which === 'floor' ? '#pFloor' : '#pWg'); let v = sel.value;
+  const cur = parseFW($('#pStr').value);
+  if (v === '__other') {
+    v = await promptBox(which === 'floor' ? 'Stockwerk' : 'Wohnung', which === 'floor' ? 'z. B. Hochparterre' : 'z. B. Top 3', cur[which === 'floor' ? 'floor' : 'wg']);
+    if (v === null) { sel.value = sel.dataset.v || ''; return; }
+    v = v.trim().replace(/,/g, ' ');
+  }
+  if (which === 'floor') cur.floor = v; else cur.wg = v;
+  if (!S.project) return;
+  $('#pStr').value = [cur.base, cur.floor, cur.wg, ...cur.extra].filter(Boolean).join(', ');
+  S.project.str = $('#pStr').value; S.project.updated = Date.now();
+  $('#strSug').classList.remove('on');
+  updateNamePrev(); rememberStreetSoon(); ampelUi(); navUi();
+  clearTimeout(S._saveT); S._saveT = setTimeout(() => db.put('projects', S.project), 300);
+}
+$('#pFloor').onchange = () => pickFW('floor');
+$('#pWg').onchange = () => pickFW('wg');
 const normStreet = s => (s || '').toLowerCase().replace(/ß/g, 'ss').replace(/stra?sse\b|str\.?(?=\s|$)/g, 'str').replace(/[^a-z0-9äöü]/g, '');
 // "Haydnstrasse 8a/3" → "Haydnstrasse"
 const streetOnly = s => (s || '').split(',')[0].trim().replace(/\s+\d+\s*[a-zA-Z]?([\/-].*)?$/, '').trim();
@@ -852,8 +901,7 @@ function showSug(local, web) {
       S.project.str = $('#pStr').value.trimEnd();
       setWOrt(x.ort, false);
       box.classList.remove('on');
-      $('#pStr').focus();
-      const el = $('#pStr'); el.setSelectionRange(el.value.length, el.value.length);
+      afterAddr();
       toast(`Übernommen: ${x.street.replace(/ß/g, 'ss')}, ${x.ort}`);
       if (!no) setTimeout(() => houseNoChips(x.street), 50);
     };
@@ -913,8 +961,8 @@ $('#gpsBtn').onclick = () => {
           const cur = $('#pStr').value, rest = cur.includes(',') ? cur.slice(cur.indexOf(',')) : ', ';
           $('#pStr').value = x.line + rest; S.project.str = $('#pStr').value;
           setWOrt(x.ort, false); S.autoOrt = true; box.classList.remove('on');
-          const el = $('#pStr'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
-          toast('Übernommen – Geschoß/WG ergänzen');
+          afterAddr();
+          toast('Übernommen – Stockwerk und Wohnung wählen');
         };
         b.addEventListener('pointerdown', pick); b.addEventListener('click', pick);
         box.appendChild(b);
@@ -2630,8 +2678,8 @@ $('#btnDupProj').onclick = async () => {
   n.str = streetOnly(p.str) + (houseNo(p.str) ? ' ' + houseNo(p.str) : '') + ', ';
   await db.put('projects', n);
   await openProject(n.id, true);
-  const el = $('#pStr'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
-  toast('Kopie angelegt – Geschoß/WG ergänzen');
+  afterAddr();
+  toast('Kopie angelegt – Stockwerk und Wohnung wählen');
 };
 $('#imProjBtn').onclick = () => $('#imProjFile').click();
 $('#imProjFile').onchange = async e => {

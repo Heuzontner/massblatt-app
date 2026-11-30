@@ -64,6 +64,8 @@ header.top h1.marke span { font-family:var(--mono); font-weight:400; font-size:1
 .netstat.ok { border-color:var(--green); } .netstat.off { border-color:var(--red); }
 .nethint { display:none; border-left:3px solid var(--warn); padding:6px 10px; margin:10px 0 0; font-size:14px; } .nethint.on { display:block; }
 @keyframes bl { 50% { opacity:.2 } }
+@keyframes fwhint { 0%, 60% { box-shadow:0 0 0 3px var(--accent, #f5c400) } 100% { box-shadow:0 0 0 0 transparent } }
+#pFwRow.hint select { animation:fwhint 1.6s ease-out 1; }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:10px; box-shadow:var(--shadow); }
 .swrap { position:relative; margin-bottom:10px; border-radius:var(--radius); } .swrap > .card { margin-bottom:0; position:relative; touch-action:pan-y; }
 .swbg { position:absolute; inset:0; display:none; align-items:center; padding-left:18px; border-radius:var(--radius); background:#b3261e; color:#fff; font-weight:600; opacity:.55; } .swrap.sw .swbg { display:flex; } .swrap.go .swbg { opacity:1; }
@@ -575,6 +577,11 @@ input.gract { outline:3px solid var(--yellow); }
       <summary>Projektdaten</summary>
       <label class="f">Straße + Hausnummer (+ Geschoß, WG)</label>
       <div class="sugwrap" style="display:flex;gap:6px"><input id="pStr" placeholder="Haydnstrasse 8, EG, WG 1" autocomplete="off" style="flex:1"><button class="ghost" id="gpsBtn" aria-label="Adresse per Standort" style="padding:0 12px">📍</button><button class="ghost" id="clipBtn" aria-label="Adresse aus Zwischenablage" style="padding:0 12px">📋</button><a id="navBtn" target="_blank" rel="noopener" style="display:none"><button class="ghost" style="padding:0 12px;height:100%">🧭</button></a><div class="sug" id="strSug"></div></div>
+      <!-- 3.26.0: Stockwerk und Wohnung zum Auswählen statt Eintippen (Manuel 30.11.) – die Wahl wird hinten an die Straße gehängt -->
+      <div class="row2" id="pFwRow" style="margin-top:6px">
+        <div><label class="f">Stockwerk</label><select id="pFloor" aria-label="Stockwerk"></select></div>
+        <div><label class="f">Wohnung</label><select id="pWg" aria-label="Wohnung"></select></div>
+      </div>
       <div class="row2" style="grid-template-columns:1fr 2fr">
         <div><label class="f">PLZ</label><input id="pPlz" placeholder="4400" inputmode="numeric" maxlength="5"></div>
         <div><label class="f">Ort</label><input id="pOrtName" placeholder="Steyr"></div>
