@@ -3,6 +3,9 @@
 // (gültig ca. 1 Stunde; danach einfach neu anmelden – Google fragt dann nicht mehr nach).
 const KEY = 'mb_gcal';
 const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+// 3.27.0 Abrechnungsliste: „drive.file“ = die App darf nur Dateien sehen und ändern, die sie selbst angelegt hat (die eine Tabelle),
+// nicht das übrige Google Drive. Wird nur angefragt, wenn die Abrechnungsliste eingeschaltet ist.
+const SCOPE_FILE = 'https://www.googleapis.com/auth/drive.file';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
 
@@ -13,15 +16,21 @@ export const gcal = {
   get connected() { const c = load(); return !!(c.token && c.exp > Date.now()); },
   get everConnected() { return !!load().ever; },
   logout() { const c = load(); delete c.token; delete c.exp; save(c); },
+  // Tabellen-Berechtigung: schon einmal erteilt / jetzt nutzbar (gültige Anmeldung)
+  get sheetsGranted() { return (load().scope || '').includes('drive.file'); },
+  get canSheets() { return this.connected && this.sheetsGranted; },
 
   redirectUri() { return location.origin + location.pathname; },
 
-  login() {
+  // o.sheets = auch die Tabellen-Berechtigung anfragen (Abrechnungsliste). Einmal erteilt, wird sie bei jeder Anmeldung mit angefragt,
+  // damit die eine Anmeldung für Kalender und Tabelle reicht. Neue Berechtigung → Google muss einmal nachfragen (consent).
+  login(o = {}) {
     const c = load(); if (!c.clientId) throw new Error('Keine Google Client-ID eingetragen');
+    const sheets = !!o.sheets || this.sheetsGranted, ask = !c.ever || (!!o.sheets && !this.sheetsGranted);
     const state = Math.random().toString(36).slice(2); c.state = state; save(c);
     const u = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: c.clientId, redirect_uri: this.redirectUri(), response_type: 'token', scope: SCOPE,
-      include_granted_scopes: 'true', state, prompt: c.ever ? 'none' : 'consent',
+      client_id: c.clientId, redirect_uri: this.redirectUri(), response_type: 'token', scope: SCOPE + (sheets ? ' ' + SCOPE_FILE : ''),
+      include_granted_scopes: 'true', state, prompt: ask ? 'consent' : 'none',
     });
     location.href = u;
   },
@@ -37,6 +46,7 @@ export const gcal = {
     const c = load();
     if (c.state && p.get('state') && p.get('state') !== c.state) { history.replaceState(null, '', location.pathname + location.search); return 'error'; }
     c.token = p.get('access_token'); c.exp = Date.now() + (parseInt(p.get('expires_in') || '3600', 10) - 60) * 1000; c.ever = true; delete c.state;
+    if (p.get('scope')) c.scope = p.get('scope'); // was Google wirklich erteilt hat (das Häkchen für die Tabelle kann man dort abwählen)
     save(c);
     history.replaceState(null, '', location.pathname + location.search);
     return true;
@@ -48,6 +58,24 @@ export const gcal = {
     if (r.status === 401) { this.logout(); throw new Error('Google-Anmeldung abgelaufen – bitte neu anmelden'); }
     if (!r.ok) throw new Error('Google: ' + r.status);
     return r.json();
+  },
+
+  // Allgemeiner Aufruf (Tabellen/Drive): JSON hin und zurück. Fehler tragen .status; ist ein Google-Dienst im Google-Projekt noch nicht
+  // eingeschaltet, zusätzlich .enableUrl (die Adresse, unter der man ihn einschaltet).
+  async api(method, url, body) {
+    const c = load();
+    const r = await fetch(url, { method, headers: { Authorization: 'Bearer ' + c.token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { this.logout(); const e = new Error('Google-Anmeldung abgelaufen'); e.status = 401; throw e; }
+    if (!r.ok) {
+      let j = null; try { j = await r.json(); } catch (x) { }
+      const er = (j && j.error) || {}, msg = er.message || ('Google: ' + r.status), e = new Error(msg); e.status = r.status;
+      if (/SERVICE_DISABLED|has not been used|is disabled/i.test(JSON.stringify(er))) {
+        const d = (er.details || []).find(x => x.metadata && x.metadata.activationUrl), m = msg.match(/https:\/\/console\.[a-z.]*google\.com\/\S+/);
+        e.enableUrl = (d && d.metadata.activationUrl) || (m && m[0].replace(/[.,)]+$/, '')) || 'https://console.cloud.google.com/apis/library/sheets.googleapis.com';
+      }
+      throw e;
+    }
+    return r.status === 204 ? {} : r.json();
   },
 
   // Kalenderliste (für die Auswahl in ⚙); ausgewählte Kalender-IDs in cfg.cals (leer = alle in Google sichtbaren)

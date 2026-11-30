@@ -9,10 +9,11 @@ import * as detectMod from './detect.js';
 import { PIN } from './pin.js';
 import { dropbox, DbxError } from './dropbox.js';
 import { gcal, parseAddress } from './gcal.js';
+import { bill, BILL_TITLE, deDay } from './bill.js';
 
-const VERSION = '3.26.2';
+const VERSION = '3.27.0';
 // Neu in dieser Version – wird nach dem Update einmal angezeigt (Idee 15)
-const NEWS = ['Raumliste: jedes Kürzel steht nur noch einmal da – ein doppelter Raum (z. B. „Lo Loggia“) verschwindet von selbst und kann nicht mehr doppelt angelegt werden', 'Pfeil-Vorschlag „KI Test“: Höhenpfeile von Tür und Fenster liegen nicht mehr übereinander (mindestens 10 % Abstand, die Tür weicht aus). Pfeile sitzen jetzt dort, wo du sie in deinen Trainings-Fotos stehen lässt: Höhe an der linken Kante, Breite unten. Ein offenes Türblatt am Bildrand wird nicht mehr als Tür genommen', 'Projekt: Stockwerk und Wohnung zum Auswählen (zwei Auswahlfelder unter der Straße) – kein Eintippen mehr nötig. „andere …“ für Ausgefallenes', 'Grundriss: beim Eintippen von Maßen erscheint gleich der Nummernblock statt der Buchstaben', 'Grundriss: Außenwand ist jetzt standardmäßig 10 cm stark statt 30 cm (je Grundriss änderbar); der Raumstempel sitzt bei verwinkelten Räumen in der Raumfläche statt am Rand', 'Kamera: der Sucher zeigt jetzt das ganze Bild – genau das, was aufs Foto kommt (vorher waren die Ränder abgeschnitten, 0,5× sah aus wie 1×)', 'Kamera: Zoom 0,5× / 1× / 2× – 0,5× (Weitwinkel) ist beim Öffnen eingestellt. Zeigt dein Gerät kein 0,5×, unter ⚙ Kamera bei „Weitwinkel-Kamera (0,5×)“ die richtige Kamera wählen', 'Pfeil-Vorschlag „KI Test“ hat aus deinen eigenen Massblatt-Fotos gelernt: an 40 Prüf-Fotos findet er jetzt 49 von 54 Türen und Fenstern (vorher 31) und setzt die Kanten genauer. Das neue Modell lädt beim ersten Mal einmal neu (14 MB)', 'Raumliste: Raum 2 Sekunden halten und loslassen = ändern oder löschen; halten und ziehen = an eine andere Stelle schieben', 'Alle Hinweise oben in der Mitte stehen jetzt auf heller, leicht durchsichtiger Fläche – gut lesbar auch über der Kamera (grün, gelb und rot bleiben)', 'Raumliste: einen Raum 2 Sekunden halten – dann lassen sich Raumname und Kürzel ändern (in der Kamera und bei „Raum ändern“)', 'Kamera läuft flüssiger: kleineres Sucherbild, und die PDF-Vorbereitung rechnet nicht mehr, während die Kamera offen ist', '„Standort wird gesucht“ steht jetzt gut sichtbar auf heller Fläche', 'Raumliste: das erste Kinderzimmer heißt „Kz“ statt „Kz1“ (das zweite bleibt „Kz2“)', 'Grundriss: „✏ Zeichnen“ – erst die Form des Raums mit dem Finger antippen (Linien werden von selbst gerade, Ecken lassen sich verschieben), dann zeigt die App Wand für Wand in Orange, was zu messen ist. Die Richtung musst du nicht mehr tippen', 'Projektliste: Projekt nach rechts wischen = löschen – immer mit Rückfrage, es landet im Papierkorb', 'Grundriss: „🎓 Üben“ – Übungs-Grundriss mit Anleitung, die Schritt für Schritt sagt, was zu tun ist (geht auch ohne Laser)', 'Massblatt-PDF, Deckblatt neu geordnet: links die Baustelle (Projekt, PLZ + Ort, Datum), rechts getrennt der Auftraggeber (Kontakt, Firma, Anschrift)', 'Massblatt-PDF: Postleitzahl und Ort der Wohnung stehen am Deckblatt (Zeile „Ort:“). Fehlen sie, wird die Ampel gelb und die App fragt vor PDF und Dropbox nach', 'Laser verbunden zeigt nur noch der grüne Punkt – keine Meldung, kein Fenster mehr (Tipps zum Laser unter ⚙ Laser)', 'Grundriss: Räume ohne Tür mit dem Finger an die richtige Wand schieben – sie docken von selbst an (↻ dreht)', 'Grundriss: Wandansicht – jede Wand von vorne mit Tür, Fenster, Parapet und Dachschräge (Wand antippen → Wandansicht; eigenes Blatt im PDF, Layer ANSICHT im DXF)', 'Grundriss: Foto und Notiz je Raum (unter „＋ Mehr“), beides kommt ins PDF; eigenes Logo im Schriftfeld als Option beim Ausgeben', 'Grundriss: Tür- und Fensterhöhen, Parapet und Laibungstiefe messen – als zusätzliche Schritte beim Einsetzen (jeder überspringbar). Im Plan steht dann z. B. „80/200“, die Wandflächen rechnen mit den echten Höhen', 'Grundriss: Tür und Fenster einsetzen geht jetzt Schritt für Schritt in einem Fenster – es sagt dir mit Bild, was du als Nächstes misst, bis die Tür oder das Fenster in der Wand sitzt', 'Grundriss: jede Wand antippen (im Bild oder in der Leiste) und löschen – auch mitten im Raum und im fertigen Raum', 'Grundriss: „↶“ nimmt Wand für Wand zurück, „↷“ holt die zuletzt gelöschte wieder her', 'Meldungen farbig: grün = in der Dropbox, gelb = kein Netz (wird später hochgeladen), rot = Fehler', 'Neuer Knopf „Netz“ im Projekt (neben „Laser“): zeigt, ob wirklich Internet da ist, merkt sich den Namen deines Hotspots und versucht am Android-Tablet die WLAN-Einstellungen zu öffnen. Ehrlich: selbst mit dem Hotspot verbinden darf keine Web-App – im Knopf stehen Tipps, damit das Tablet von selbst verbindet', 'Kommt das Netz zurück, laden wartende PDFs wie bisher von selbst in die Dropbox', 'Grundriss-Ansicht: Zwischenwände so dick wie eingestellt (nicht mehr doppelt), Tür- und Fensteröffnungen gehen ganz durch die Wand – wie schon im PDF und DXF', 'Dropbox-Upload geschafft: die Bestätigung erscheint jetzt groß auf grüner Fläche', 'Grundriss: Durchgang ohne Tür, Räume Wand an Wand, Kontrollmaß, Rechteck-Schnellstart, Diagonalen bei mehr als vier Wänden', 'Grundriss: Kopie/Spiegelkopie, Nische/Vorsprung, Säulen, Kamine, Schächte, Heizkörper, Sanitär, Treppe, Dachschräge', 'Grundriss: Raumliste und Wandflächen im PDF, schraffierte Wände im DXF, Bild in hoher Auflösung, Zoomen mit zwei Fingern', 'Grundriss: Suche und Archiv, aus Massblatt-Projekt oder Kalendertermin anlegen, Türbreiten aus dem Massblatt als Vorschlag', 'Grundriss-DXF: jede Wand ist nur noch einmal bemaßt', 'Grundriss-DXF: Wände verbundener Räume sind zu einer Wandfläche verschmolzen, Tür- und Fensteröffnungen gehen ganz durch die Wand', 'Grundriss: Wände mit Stärke, Maßketten, Nordpfeil; PDF mit Planrahmen, Schriftfeld und Maßstabsbalken', 'Grundriss: richtige Tür- und Fenstersymbole (Türblatt mit Aufschlag, Fensterrahmen), Raumhöhe je Raum, Raumstempel mit Fläche, Umfang und Rh – auch in PDF und DXF', 'Fotoliste: das erste Foto eines Raums heißt nur „Kz1“, erst das zweite „Kz1-2“', 'Grundriss Stufe 3: maßstäbliches PDF und DXF für BricsCAD, Ablage in der Dropbox unter Grundrisse/Kunde; Grundrisse sind jetzt in der Gesamt-Sicherung', 'Grundriss Stufe 2: Türen und Fenster auf die Wand setzen, Räume hängen sich über ihre Türen zur ganzen Wohnung zusammen (mit Kontrolle, ob es aufgeht)', 'Grundriss: Richtung nur noch per Tippen (links/rechts); „↶ Richtung ändern“ nimmt die letzte Richtung zurück', 'Neuer Reiter „Grundriss“: Raum für Raum mit dem Laser ablaufen, die App zeichnet mit und rechnet die Fläche (getrennt vom Massblatt)', 'Straßen offline: mehrere Orte auf einmal auswählen und laden; ist der Server ausgelastet, werden Ausweich-Server probiert', 'Foto wird sofort beim Auslösen gemacht – kein Stillhalten mehr danach', 'Nach „Wohnung fertig“ öffnet sich gleich der nächste Kalendertermin', 'Ungewöhnlicher Laserwert: Vibration, nochmal messen (derselbe Wert gilt dann)', '„＋ Foto hier“ für ein weiteres Foto im selben Raum; ohne Pfeil-Vorgabe geht es nach dem letzten Maß von selbst weiter', 'Abschluss schneller: PDF-Bilder werden schon während der Arbeit vorbereitet', 'Neuer Raum unter „Raum ändern“ im Foto wird jetzt auch dauerhaft gespeichert (Name + Kürzel)', 'Wohnung abschließen: „✓ Fertig“ oder „✓ Wohnung fertig“ 3 Sekunden halten – PDF in die Dropbox, neues Projekt', 'Räume selbst hinzufügen (Name + Kürzel), in der Kamera und in den Einstellungen', 'Kalender versteht „Hornikweg 6/EG/1“ und „Top: G 08 - T 049“, Kunde am Anfang des Termins', 'Kamera-Zoom, Bildschirm bleibt an, Größe der Maßzahlen wählbar, Speicher-Warnung', 'Einstellungen mit PIN schützen, Querformat fürs Tablet, Englisch, Übungsprojekt mit Anleitung', 'PDF: Räume immer in fester Reihenfolge'];
+const NEWS = ['Neu: Abrechnungsliste. In ⚙ Cloud einschalten – dann fragt die App bei jedem Dropbox-Upload mit einem Häkchen, ob das Massblatt auf die Liste soll. Datum + Adresse landen in deiner Google-Tabelle „Massblatt Abrechnung“, ein Blatt je Monat', 'Raumliste: jedes Kürzel steht nur noch einmal da – ein doppelter Raum (z. B. „Lo Loggia“) verschwindet von selbst und kann nicht mehr doppelt angelegt werden', 'Pfeil-Vorschlag „KI Test“: Höhenpfeile von Tür und Fenster liegen nicht mehr übereinander (mindestens 10 % Abstand, die Tür weicht aus). Pfeile sitzen jetzt dort, wo du sie in deinen Trainings-Fotos stehen lässt: Höhe an der linken Kante, Breite unten. Ein offenes Türblatt am Bildrand wird nicht mehr als Tür genommen', 'Projekt: Stockwerk und Wohnung zum Auswählen (zwei Auswahlfelder unter der Straße) – kein Eintippen mehr nötig. „andere …“ für Ausgefallenes', 'Grundriss: beim Eintippen von Maßen erscheint gleich der Nummernblock statt der Buchstaben', 'Grundriss: Außenwand ist jetzt standardmäßig 10 cm stark statt 30 cm (je Grundriss änderbar); der Raumstempel sitzt bei verwinkelten Räumen in der Raumfläche statt am Rand', 'Kamera: der Sucher zeigt jetzt das ganze Bild – genau das, was aufs Foto kommt (vorher waren die Ränder abgeschnitten, 0,5× sah aus wie 1×)', 'Kamera: Zoom 0,5× / 1× / 2× – 0,5× (Weitwinkel) ist beim Öffnen eingestellt. Zeigt dein Gerät kein 0,5×, unter ⚙ Kamera bei „Weitwinkel-Kamera (0,5×)“ die richtige Kamera wählen', 'Pfeil-Vorschlag „KI Test“ hat aus deinen eigenen Massblatt-Fotos gelernt: an 40 Prüf-Fotos findet er jetzt 49 von 54 Türen und Fenstern (vorher 31) und setzt die Kanten genauer. Das neue Modell lädt beim ersten Mal einmal neu (14 MB)', 'Raumliste: Raum 2 Sekunden halten und loslassen = ändern oder löschen; halten und ziehen = an eine andere Stelle schieben', 'Alle Hinweise oben in der Mitte stehen jetzt auf heller, leicht durchsichtiger Fläche – gut lesbar auch über der Kamera (grün, gelb und rot bleiben)', 'Raumliste: einen Raum 2 Sekunden halten – dann lassen sich Raumname und Kürzel ändern (in der Kamera und bei „Raum ändern“)', 'Kamera läuft flüssiger: kleineres Sucherbild, und die PDF-Vorbereitung rechnet nicht mehr, während die Kamera offen ist', '„Standort wird gesucht“ steht jetzt gut sichtbar auf heller Fläche', 'Raumliste: das erste Kinderzimmer heißt „Kz“ statt „Kz1“ (das zweite bleibt „Kz2“)', 'Grundriss: „✏ Zeichnen“ – erst die Form des Raums mit dem Finger antippen (Linien werden von selbst gerade, Ecken lassen sich verschieben), dann zeigt die App Wand für Wand in Orange, was zu messen ist. Die Richtung musst du nicht mehr tippen', 'Projektliste: Projekt nach rechts wischen = löschen – immer mit Rückfrage, es landet im Papierkorb', 'Grundriss: „🎓 Üben“ – Übungs-Grundriss mit Anleitung, die Schritt für Schritt sagt, was zu tun ist (geht auch ohne Laser)', 'Massblatt-PDF, Deckblatt neu geordnet: links die Baustelle (Projekt, PLZ + Ort, Datum), rechts getrennt der Auftraggeber (Kontakt, Firma, Anschrift)', 'Massblatt-PDF: Postleitzahl und Ort der Wohnung stehen am Deckblatt (Zeile „Ort:“). Fehlen sie, wird die Ampel gelb und die App fragt vor PDF und Dropbox nach', 'Laser verbunden zeigt nur noch der grüne Punkt – keine Meldung, kein Fenster mehr (Tipps zum Laser unter ⚙ Laser)', 'Grundriss: Räume ohne Tür mit dem Finger an die richtige Wand schieben – sie docken von selbst an (↻ dreht)', 'Grundriss: Wandansicht – jede Wand von vorne mit Tür, Fenster, Parapet und Dachschräge (Wand antippen → Wandansicht; eigenes Blatt im PDF, Layer ANSICHT im DXF)', 'Grundriss: Foto und Notiz je Raum (unter „＋ Mehr“), beides kommt ins PDF; eigenes Logo im Schriftfeld als Option beim Ausgeben', 'Grundriss: Tür- und Fensterhöhen, Parapet und Laibungstiefe messen – als zusätzliche Schritte beim Einsetzen (jeder überspringbar). Im Plan steht dann z. B. „80/200“, die Wandflächen rechnen mit den echten Höhen', 'Grundriss: Tür und Fenster einsetzen geht jetzt Schritt für Schritt in einem Fenster – es sagt dir mit Bild, was du als Nächstes misst, bis die Tür oder das Fenster in der Wand sitzt', 'Grundriss: jede Wand antippen (im Bild oder in der Leiste) und löschen – auch mitten im Raum und im fertigen Raum', 'Grundriss: „↶“ nimmt Wand für Wand zurück, „↷“ holt die zuletzt gelöschte wieder her', 'Meldungen farbig: grün = in der Dropbox, gelb = kein Netz (wird später hochgeladen), rot = Fehler', 'Neuer Knopf „Netz“ im Projekt (neben „Laser“): zeigt, ob wirklich Internet da ist, merkt sich den Namen deines Hotspots und versucht am Android-Tablet die WLAN-Einstellungen zu öffnen. Ehrlich: selbst mit dem Hotspot verbinden darf keine Web-App – im Knopf stehen Tipps, damit das Tablet von selbst verbindet', 'Kommt das Netz zurück, laden wartende PDFs wie bisher von selbst in die Dropbox', 'Grundriss-Ansicht: Zwischenwände so dick wie eingestellt (nicht mehr doppelt), Tür- und Fensteröffnungen gehen ganz durch die Wand – wie schon im PDF und DXF', 'Dropbox-Upload geschafft: die Bestätigung erscheint jetzt groß auf grüner Fläche', 'Grundriss: Durchgang ohne Tür, Räume Wand an Wand, Kontrollmaß, Rechteck-Schnellstart, Diagonalen bei mehr als vier Wänden', 'Grundriss: Kopie/Spiegelkopie, Nische/Vorsprung, Säulen, Kamine, Schächte, Heizkörper, Sanitär, Treppe, Dachschräge', 'Grundriss: Raumliste und Wandflächen im PDF, schraffierte Wände im DXF, Bild in hoher Auflösung, Zoomen mit zwei Fingern', 'Grundriss: Suche und Archiv, aus Massblatt-Projekt oder Kalendertermin anlegen, Türbreiten aus dem Massblatt als Vorschlag', 'Grundriss-DXF: jede Wand ist nur noch einmal bemaßt', 'Grundriss-DXF: Wände verbundener Räume sind zu einer Wandfläche verschmolzen, Tür- und Fensteröffnungen gehen ganz durch die Wand', 'Grundriss: Wände mit Stärke, Maßketten, Nordpfeil; PDF mit Planrahmen, Schriftfeld und Maßstabsbalken', 'Grundriss: richtige Tür- und Fenstersymbole (Türblatt mit Aufschlag, Fensterrahmen), Raumhöhe je Raum, Raumstempel mit Fläche, Umfang und Rh – auch in PDF und DXF', 'Fotoliste: das erste Foto eines Raums heißt nur „Kz1“, erst das zweite „Kz1-2“', 'Grundriss Stufe 3: maßstäbliches PDF und DXF für BricsCAD, Ablage in der Dropbox unter Grundrisse/Kunde; Grundrisse sind jetzt in der Gesamt-Sicherung', 'Grundriss Stufe 2: Türen und Fenster auf die Wand setzen, Räume hängen sich über ihre Türen zur ganzen Wohnung zusammen (mit Kontrolle, ob es aufgeht)', 'Grundriss: Richtung nur noch per Tippen (links/rechts); „↶ Richtung ändern“ nimmt die letzte Richtung zurück', 'Neuer Reiter „Grundriss“: Raum für Raum mit dem Laser ablaufen, die App zeichnet mit und rechnet die Fläche (getrennt vom Massblatt)', 'Straßen offline: mehrere Orte auf einmal auswählen und laden; ist der Server ausgelastet, werden Ausweich-Server probiert', 'Foto wird sofort beim Auslösen gemacht – kein Stillhalten mehr danach', 'Nach „Wohnung fertig“ öffnet sich gleich der nächste Kalendertermin', 'Ungewöhnlicher Laserwert: Vibration, nochmal messen (derselbe Wert gilt dann)', '„＋ Foto hier“ für ein weiteres Foto im selben Raum; ohne Pfeil-Vorgabe geht es nach dem letzten Maß von selbst weiter', 'Abschluss schneller: PDF-Bilder werden schon während der Arbeit vorbereitet', 'Neuer Raum unter „Raum ändern“ im Foto wird jetzt auch dauerhaft gespeichert (Name + Kürzel)', 'Wohnung abschließen: „✓ Fertig“ oder „✓ Wohnung fertig“ 3 Sekunden halten – PDF in die Dropbox, neues Projekt', 'Räume selbst hinzufügen (Name + Kürzel), in der Kamera und in den Einstellungen', 'Kalender versteht „Hornikweg 6/EG/1“ und „Top: G 08 - T 049“, Kunde am Anfang des Termins', 'Kamera-Zoom, Bildschirm bleibt an, Größe der Maßzahlen wählbar, Speicher-Warnung', 'Einstellungen mit PIN schützen, Querformat fürs Tablet, Englisch, Übungsprojekt mit Anleitung', 'PDF: Räume immer in fester Reihenfolge'];
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 // Reihenfolge von Manuel (10.11.): Eingang, Raumhöhe, Vorraum, Bad/WC, Bad, WC, Abstellraum, Kinderzimmer 1/2, Schlafzimmer, Küche, Wohnzimmer, Esszimmer
@@ -348,6 +349,8 @@ $('#selDbx').onclick = async () => {
     for (const i of exportIssues(p, shots)) warn.push(`${p.name || 'Ohne Namen'}: ${i}`);
   }
   if (warn.length && !await confirmBox('Vor dem Hochladen bitte prüfen', 'Trotzdem', 'Abbrechen', 'ghost', warn.slice(0, 12).map(x => '• ' + x).join('\n') + (warn.length > 12 ? `\n… und ${warn.length - 12} weitere` : ''))) return;
+  let wantBill = false; const billed = [];
+  if (opt.bill) { const a = await billAsk(`${sel.length} ${sel.length === 1 ? 'Projekt' : 'Projekte'} in Dropbox hochladen?`, 'Hochladen', '', sel); if (!a) return; wantBill = a.bill; }
   const b = $('#selDbx'); b.disabled = true; $('#selPdf').disabled = true;
   const byCust = new Map(), failed = []; let queued = 0, ok = 0;
   for (let i = 0; i < sel.length; i++) {
@@ -368,10 +371,11 @@ $('#selDbx').onclick = async () => {
         if (e instanceof TypeError || !navigator.onLine) { await queueAdd(file, sub, meta); how = 'in Dropbox (wartet auf Netz)'; extra = { size: file.size }; queued++; }
         else { failed.push(`${p.name || fileBase(p)}: ${e.message}`); continue; }
       }
-      p.locked = { at: Date.now(), how }; noteExport(p, how, extra); await db.put('projects', p);
+      p.locked = { at: Date.now(), how }; noteExport(p, how, extra); await db.put('projects', p); billed.push(p);
     } catch (e) { log('Sammel-Dropbox', p.name, e.message); failed.push(`${p.name || fileBase(p)}: ${e.message}`); }
   }
   setSelMode(false);
+  if (wantBill && billed.length) billNote(billed);
   const parts = [];
   if (ok) parts.push(`${ok} PDF${ok === 1 ? '' : 's'} in Dropbox ✓ (${[...byCust].map(([k, n]) => `${k}: ${n}`).join(', ')})`);
   if (queued) parts.push(`${queued} wartet auf Netz`);
@@ -1965,7 +1969,7 @@ function setValue(cm, mm, fromLaser = false) {
 // keine Tür-/Fenster-Bezeichnung (Manuel 09.11.): nur Höhe/Breite wie im Bosch-Maßblatt; Raumhöhe bleibt benannt
 const arrowName = a => a.el === 'Raumhöhe' ? 'Raumhöhe' : a.kind === 'H' ? 'Höhe' : 'Breite';
 // Test-Optionen: großer Messmodus, Sprachansage
-const opt = { big: false, voice: false, mm: false, nav: '', glove: false, learn: true, left: false, magnet: true, dash: false, cam: '', camWide: '', shrink: false, remind: true, est: true, grid: false, laserAuto: true, autoBackup: false, bgLock: 0 };
+const opt = { big: false, voice: false, mm: false, nav: '', glove: false, learn: true, left: false, magnet: true, dash: false, cam: '', camWide: '', shrink: false, remind: true, est: true, grid: false, laserAuto: true, autoBackup: false, bgLock: 0, bill: false };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('mb_opt') || '{}')); } catch (e) { }
 const applyOptClasses = () => { document.body.classList.toggle('bigmode', !!opt.big); document.body.classList.toggle('glove', !!opt.glove); document.body.classList.toggle('lefty', !!opt.left); };
 const LBL = { s: 0.78, m: 1, l: 1.3 }; // Etikett-Größe der Maßzahlen im Foto und im PDF
@@ -2087,6 +2091,9 @@ async function flatDone() {
     if (open && !await confirmBox(`${open} Pfeil${open === 1 ? '' : 'e'} ohne Maß`, 'Trotzdem abschließen', 'Zurück', 'ghost', 'Pfeile ohne Maß erscheinen nicht im PDF.')) return;
     if (!await preExport('Abschließen')) return;
     const p = S.project, sub = await custFolder(), photos = await photosFor(p, S.shots);
+    // Abrechnungsliste: einmal je Wohnung fragen (steht sie schon drauf, läuft das Abschließen wie bisher ohne Fenster durch)
+    let wantBill = false;
+    if (opt.bill && !(await bill.get(p.id))) { const a = await billAsk('Wohnung abschließen', 'Abschließen', `Ordner: ${dropbox.pathFor(sub)}`, [p]); if (!a) return; wantBill = a.bill; }
     const busy = document.createElement('div'); busy.className = 'sheet-bg on'; busy.id = 'flatBusy'; busy.innerHTML = '<div class="sheet" style="text-align:center"><h2>Wohnung wird abgeschlossen …</h2><p class="mute" data-st>PDF wird erstellt</p></div>'; document.body.appendChild(busy);
     const st = t => { busy.querySelector('[data-st]').textContent = t; };
     let file, msg;
@@ -2101,6 +2108,7 @@ async function flatDone() {
       else { busy.remove(); toast('Dropbox-Fehler: ' + e.message + ' – Wohnung ist NICHT abgeschlossen', 7000); beep(false); return; }
     }
     busy.remove();
+    if (wantBill) billNote([p]);
     if ($('#cam').classList.contains('on') || $('#ed').classList.contains('on')) { try { stopCam(); } catch (e) { } }
     if (S.wake) { S.wake.release().catch(() => { }); S.wake = null; }
     const nx = await nextAppointment(p).catch(() => null);
@@ -2617,6 +2625,64 @@ async function photosFor(p, shots) {
 // Dropbox-Verlauf (Idee 80)
 async function dbxLogAdd(e) { const l = ((await db.setting('dbxLog')) || []).slice(-99); l.push({ t: Date.now(), ...e }); await db.setting('dbxLog', l); }
 // Hochladen mit Verlauf und Fotos; meta = { projectId, photos:[{name, blob}] } → { path, fotos }
+// ---------------- Abrechnungsliste (3.27.0, Manuel 30.11.) ----------------
+// „Ideal wäre, wenn die, die ich exportiere, direkt in eine Liste kommen, damit ich am Monatsende abrechnen kann. Eine Checkbox, ob auf die
+// Liste soll, muss aufploppen.“ → Google-Tabelle „Massblatt Abrechnung“ (Datum + Adresse, ein Blatt je Monat). Es zählt der Dropbox-Upload.
+// Nur für Manuel: aus, bis es in ⚙ Cloud eingeschaltet wird (opt.bill). Technik in bill.js.
+const billAddr = p => [p.name || fileBase(p), [p.plz, p.ortName].map(x => (x || '').trim()).filter(Boolean).join(' ')].filter(Boolean).join(', ');
+// Fenster vor dem Upload: Rückfrage wie bisher + Häkchen „Auf die Abrechnungsliste“. Ergebnis: null = abgebrochen, sonst { bill: true|false }.
+async function billAsk(title, okLabel, detail, projs) {
+  const have = (await Promise.all(projs.map(p => bill.get(p.id)))).filter(Boolean), all = have.length === projs.length;
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.className = 'sheet-bg on'; bg.id = 'billAsk'; lastConfirm = bg;
+    bg.innerHTML = `<div class="sheet"><h2></h2><p class="mute" data-d style="white-space:pre-line;font-size:15px"></p>
+      <label class="billchk"><input type="checkbox" data-bill><span><b></b><small></small></span></label>
+      <div style="display:flex;gap:8px"><button class="ghost" data-close style="flex:1">Abbrechen</button><button class="pri" data-ok style="flex:1"></button></div></div>`;
+    bg.querySelector('h2').textContent = title; const pd = bg.querySelector('[data-d]'); if (detail) pd.textContent = detail; else pd.remove();
+    const cb = bg.querySelector('[data-bill]'); cb.checked = true; cb.disabled = all;
+    bg.querySelector('.billchk b').textContent = all ? 'Steht schon auf der Abrechnungsliste' : projs.length > 1 ? `Alle ${projs.length} auf die Abrechnungsliste` : 'Auf die Abrechnungsliste';
+    bg.querySelector('.billchk small').textContent = all ? (projs.length === 1 ? `eingetragen mit ${deDay(have[0].date)}` : '') : `Datum + Adresse kommen in deine Google-Tabelle „${BILL_TITLE}“`;
+    bg.querySelector('[data-ok]').textContent = okLabel;
+    bg.querySelector('[data-ok]').onclick = () => { bg.remove(); res({ bill: cb.checked && !all }); };
+    bg.querySelector('[data-close]').onclick = () => { bg.remove(); res(null); };
+    document.body.appendChild(bg);
+  });
+}
+// nach dem Upload: Einträge merken und gleich versuchen, sie in die Tabelle zu schreiben (kurz warten, damit die Dropbox-Meldung lesbar bleibt)
+async function billNote(projs) {
+  for (const p of projs) await bill.add({ id: p.id, addr: billAddr(p) });
+  billBar(); setTimeout(() => billRun(true), 1800);
+}
+let billLast = null;
+async function billRun(fromUpload) {
+  let r; try { r = await bill.sync(); } catch (e) { r = { ok: 0, pending: 0, err: e.message }; }
+  billLast = r; billBar(); if ($('#setSheet').classList.contains('on')) billUi();
+  if (r.ok) toast(`Abrechnungsliste: ${r.ok} ${r.ok === 1 ? 'Eintrag' : 'Einträge'} eingetragen ✓`, 3000, 'ok');
+  else if (r.enableUrl) toast('Abrechnungsliste: Google Tabellen ist noch nicht eingeschaltet – siehe ⚙ Cloud', 5500, 'warn');
+  else if (r.need === 'login') { if (fromUpload) toast('Auf der Abrechnungsliste vorgemerkt – wird eingetragen, sobald du bei Google angemeldet bist', 4500, 'info'); }
+  else if (r.err && r.err !== 'kein Netz') toast('Abrechnungsliste: ' + r.err, 5500, 'warn');
+  else if (r.err && fromUpload) toast('Auf der Abrechnungsliste vorgemerkt – wird eingetragen, sobald wieder Netz da ist', 4000, 'info');
+  return r;
+}
+// Hinweis auf der Startseite, solange Einträge warten
+async function billBar() {
+  const bar = $('#billBar'); if (!bar) return;
+  const n = opt.bill ? (await bill.pending()).length : 0;
+  bar.style.display = n ? '' : 'none';
+  if (n) bar.querySelector('span').textContent = `📋 ${n} ${n === 1 ? 'Massblatt wartet' : 'Massblätter warten'} auf die Abrechnungsliste`;
+}
+function billLogin() { try { sessionStorage.setItem('mb_billLogin', '1'); } catch (e) { } try { gcal.login({ sheets: true }); } catch (e) { toast(e.message, 3000); } }
+async function billGo() {
+  if (!gcal.configured) { toast('Zuerst Google einrichten: ⚙ Cloud → Google Kalender (Client-ID)', 4500); return; }
+  if (!navigator.onLine) { toast('Kein Netz – später nochmal'); return; }
+  if (!gcal.canSheets) { billLogin(); return; } // kurz zu Google und zurück; danach wird von selbst eingetragen
+  const r = await billRun(false);
+  if (r.need === 'login') billLogin();
+  else if (!r.ok && !r.err && !r.enableUrl) toast('Abrechnungsliste ist auf dem Stand ✓', 2500, 'ok');
+}
+$('#billNow').onclick = () => billGo();
+window.addEventListener('online', () => setTimeout(() => { if (opt.bill && gcal.canSheets) billRun(false); }, 3000));
+
 async function dbxUpload(file, sub, meta = {}) {
   let path;
   try { path = await dropbox.upload(file, sub); }
@@ -2662,9 +2728,11 @@ $('#btnDbx').onclick = async () => {
   if (!await preExport('Hochladen')) return;
   const sub = await custFolder();
   const photos = await photosFor(S.project, S.shots);
-  const ok = await confirmBox('PDF in Dropbox speichern?', 'Ja, hochladen', 'Abbrechen', 'pri', `Ordner: ${dropbox.pathFor(sub)}${photos.length ? `\n+ ${photos.length} Original-Foto${photos.length === 1 ? '' : 's'} (beim Kunden eingeschaltet)` : ''}`);
-  if (!ok) return;
-  const b = $('#btnDbx'); b.disabled = true;
+  const dtl = `Ordner: ${dropbox.pathFor(sub)}${photos.length ? `\n+ ${photos.length} Original-Foto${photos.length === 1 ? '' : 's'} (beim Kunden eingeschaltet)` : ''}`;
+  let wantBill = false;
+  if (opt.bill) { const a = await billAsk('PDF in Dropbox speichern?', 'Ja, hochladen', dtl, [S.project]); if (!a) return; wantBill = a.bill; }
+  else if (!await confirmBox('PDF in Dropbox speichern?', 'Ja, hochladen', 'Abbrechen', 'pri', dtl)) return;
+  const b = $('#btnDbx'); b.disabled = true; const billP = S.project;
   let file;
   try {
     file = await makePdfFile();
@@ -2672,9 +2740,10 @@ $('#btnDbx').onclick = async () => {
     toast('Lade in Dropbox hoch …', 10000);
     const r = await dbxUpload(file, sub, { projectId: S.project.id, photos }); toast('In Dropbox gespeichert ✓ ' + r.path, 3500, 'ok'); beep(true);
     await lockProject('in Dropbox', { path: r.path, size: file.size, fotos: r.fotos });
+    if (wantBill) billNote([billP]);
   } catch (e) {
     if (!(e instanceof TypeError)) console.error(e);
-    if (file && (e instanceof TypeError || !navigator.onLine)) { await queueAdd(file, sub, { projectId: S.project.id, photos }); await lockProject('in Dropbox (wartet auf Netz)', { size: file.size }); toast('Kein Netz – wird automatisch hochgeladen, sobald wieder Netz da ist', 4500); }
+    if (file && (e instanceof TypeError || !navigator.onLine)) { await queueAdd(file, sub, { projectId: S.project.id, photos }); await lockProject('in Dropbox (wartet auf Netz)', { size: file.size }); toast('Kein Netz – wird automatisch hochgeladen, sobald wieder Netz da ist', 4500); if (wantBill) billNote([billP]); }
     else { toast('Dropbox-Fehler: ' + e.message, 6000); beep(false); }
   } finally { b.disabled = false; }
 };
@@ -2936,15 +3005,18 @@ async function sharePdf(file, opts = {}) {
   const dbx = bg.querySelector('[data-dbx]');
   if (!dropbox.connected) dbx.style.display = 'none';
   dbx.onclick = async () => {
-    dbx.disabled = true; dbx.textContent = 'Lade hoch …';
     const sub = opts.dbxSub != null ? opts.dbxSub : await custFolder();
+    const billP = opts.projectId && S.project && S.project.id === opts.projectId ? S.project : null; let wantBill = false;
+    if (opt.bill && billP && !(await bill.get(billP.id))) { const a = await billAsk('PDF in Dropbox speichern?', 'Ja, hochladen', `Ordner: ${dropbox.pathFor(sub)}`, [billP]); if (!a) return; wantBill = a.bill; }
+    dbx.disabled = true; dbx.textContent = 'Lade hoch …';
     const meta = { projectId: opts.projectId || null, photos: opts.projectId && S.project && S.project.id === opts.projectId ? await photosFor(S.project, S.shots) : [] };
     try {
       if (!navigator.onLine) throw new TypeError('offline');
       const r = await dbxUpload(file, sub, meta);
       toast('In Dropbox gespeichert ✓ ' + r.path, 3500, 'ok'); beep(true); await onLock('in Dropbox', { path: r.path, size: file.size, fotos: r.fotos }); bg.remove();
+      if (wantBill) billNote([billP]);
     } catch (e) {
-      if (e instanceof TypeError || !navigator.onLine) { await queueAdd(file, sub, meta); await onLock('in Dropbox (wartet auf Netz)', { size: file.size }); toast('Kein Netz – wird automatisch hochgeladen, sobald wieder Netz da ist', 4500); bg.remove(); }
+      if (e instanceof TypeError || !navigator.onLine) { await queueAdd(file, sub, meta); await onLock('in Dropbox (wartet auf Netz)', { size: file.size }); toast('Kein Netz – wird automatisch hochgeladen, sobald wieder Netz da ist', 4500); bg.remove(); if (wantBill) billNote([billP]); }
       else { toast('Dropbox-Fehler: ' + e.message, 6000); dbx.disabled = false; dbx.textContent = 'In Dropbox speichern'; }
     }
   };
@@ -3489,6 +3561,7 @@ $('#sReport').onclick = async () => {
 
 // ---------------- Google Kalender ----------------
 function gcalUi() {
+  billUi();
   $('#gcalId').value = gcal.cfg.clientId || '';
   $('#gcalState').textContent = !gcal.configured ? 'Nicht eingerichtet (Client-ID eintragen).' : gcal.connected ? 'Angemeldet ✓' : gcal.everConnected ? 'Anmeldung abgelaufen – beim nächsten Öffnen der Termine neu anmelden.' : 'Eingerichtet, noch nicht angemeldet.';
   $('#gcalOff').style.display = gcal.everConnected ? '' : 'none';
@@ -3498,7 +3571,22 @@ function gcalUi() {
 }
 $('#gcalId').onchange = () => { gcal.setClientId($('#gcalId').value); gcalUi(); };
 $('#gcalLogin').onclick = () => { try { gcal.login(); } catch (e) { toast(e.message, 3000); } };
-$('#gcalOff').onclick = () => { gcal.logout(); const c = gcal.cfg; delete c.ever; localStorage.setItem('mb_gcal', JSON.stringify(c)); gcalUi(); toast('Von Google abgemeldet'); };
+$('#gcalOff').onclick = () => { gcal.logout(); const c = gcal.cfg; delete c.ever; delete c.scope; localStorage.setItem('mb_gcal', JSON.stringify(c)); gcalUi(); toast('Von Google abgemeldet'); };
+// Abrechnungsliste in ⚙ Cloud
+async function billUi() {
+  if (!$('#sBill')) return;
+  $('#sBill').checked = !!opt.bill;
+  const items = await bill.items(), n = items.filter(x => !x.synced).length, url = await bill.url(), off = billLast && billLast.enableUrl;
+  $('#billState').textContent = off ? 'Google Tabellen ist in deinem Google-Projekt noch nicht eingeschaltet – unten einschalten, dann „Jetzt eintragen“.'
+    : !gcal.configured ? 'Zuerst oben die Google Client-ID eintragen.'
+    : !gcal.sheetsGranted ? 'Noch keine Berechtigung für die Tabelle – „Jetzt eintragen“ antippen und bei Google zustimmen.'
+    : `${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} gemerkt` + (n ? ` · ${n} ${n === 1 ? 'wartet' : 'warten'} noch` : items.length ? ' · alles eingetragen' : '') + (gcal.connected ? '' : ' · Google-Anmeldung abgelaufen');
+  $('#billOpen').disabled = !url; $('#billEnable').style.display = off ? '' : 'none';
+}
+$('#sBill').onchange = () => { opt.bill = $('#sBill').checked; saveOpt(); billUi(); billBar(); };
+$('#billSync').onclick = () => billGo();
+$('#billOpen').onclick = async () => { const u = await bill.url(); if (u) window.open(u, '_blank', 'noopener'); };
+$('#billEnable').onclick = () => { if (billLast && billLast.enableUrl) window.open(billLast.enableUrl, '_blank', 'noopener'); };
 $('#calClose').onclick = () => { $('#calSheet').classList.remove('on'); todayBox(); };
 $('#btnCal').onclick = async () => {
   if (!gcal.connected) {
@@ -4057,8 +4145,16 @@ $('#sNews').onclick = () => { $('#setClose').click(); showNews(); };
   applyZoom((await db.setting('zoom')) || 1);
   setTimeout(processQueue, 3000);
   const back = gcal.handleRedirect();
-  if (back === true) { toast('Bei Google angemeldet ✓'); setTimeout(() => $('#btnCal').click(), 400); }
+  // Anmeldung wegen der Abrechnungsliste (Knopf „Eintragen“)? Dann nicht den Kalender öffnen, sondern die wartenden Einträge schreiben.
+  let forBill = false; try { forBill = sessionStorage.getItem('mb_billLogin') === '1'; sessionStorage.removeItem('mb_billLogin'); } catch (e) { }
+  if (back === true) {
+    toast('Bei Google angemeldet ✓');
+    if (forBill) { if (gcal.sheetsGranted) setTimeout(() => billRun(false).then(r => { if (!r.ok && !r.err && !r.enableUrl && !r.need) toast('Abrechnungsliste ist eingerichtet ✓', 3000, 'ok'); }), 1200); else setTimeout(() => toast('Google hat die Berechtigung für die Tabelle nicht erteilt – beim Anmelden das Häkchen dafür setzen', 6000, 'warn'), 1200); }
+    else { setTimeout(() => $('#btnCal').click(), 400); if (opt.bill && gcal.sheetsGranted) setTimeout(() => billRun(false), 4000); }
+  }
   else if (back === 'error') toast('Google-Anmeldung abgebrochen', 3000);
+  else if (opt.bill && gcal.canSheets) setTimeout(() => billRun(false), 4000); // noch angemeldet → Wartendes gleich nachtragen
+  billBar();
   gcalUi();
   setTimeout(async () => { const res = await selfTest(); const bad = res.filter(x => x.lvl === 'fail'); if (bad.length) toast('Funktionstest: ' + bad.map(x => x.k).join(', ') + ' – Details in ⚙ Mehr → Erweitert', 5000); }, 2500);
   laserUi();
@@ -4078,5 +4174,5 @@ $('#sNews').onclick = () => { $('#setClose').click(); showNews(); };
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloaded) return; reloaded = true; if (newsOpen) reloadAfterNews = true; else location.reload(); }); // nicht mitten im Lesen neu laden
   }
-  window.__mb = { setAll: setAllPanes, storageWarn, coachStep, measureOrder, shotName, S, laser, view, nav, onMeasure, magnet, labelBoxes, grayOf: () => grayOf(), uniqRooms, addRoom, applyTemplate, setArrows, arrowsFromObjects, arrowsFromDetect, runDetect, hdrTest: async () => { caps.exposureCompensation = { min: -2, max: 2 }; const t0 = performance.now(); const c = await captureHdr(); return [c.width, c.height, Math.round(performance.now() - t0), c.toDataURL('image/jpeg', 0.7)]; } }; // für Tests
+  window.__mb = { setAll: setAllPanes, storageWarn, coachStep, measureOrder, shotName, S, laser, view, nav, onMeasure, magnet, labelBoxes, grayOf: () => grayOf(), uniqRooms, addRoom, bill, billRun, billBar, billAddr, applyTemplate, setArrows, arrowsFromObjects, arrowsFromDetect, runDetect, hdrTest: async () => { caps.exposureCompensation = { min: -2, max: 2 }; const t0 = performance.now(); const c = await captureHdr(); return [c.width, c.height, Math.round(performance.now() - t0), c.toDataURL('image/jpeg', 0.7)]; } }; // für Tests
 })();
