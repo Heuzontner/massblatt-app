@@ -18,7 +18,13 @@ export function fmtDateTime(d) {
   return `${fmtDate(d)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+// „Lo Wz“ → „Lo“ (3.28.1, Manuel 1.12.: „Ich will, dass Lo Wz nur mehr Lo, also Loggia ist. RBEM kann es sonst nicht auslesen.“)
+// RBEM ordnet die Loggia nur über das Kürzel „Lo“ zu; „Lo“ mit Zusatz (Lo Wz, Lo Sz, Lo-2 …) kennt es nicht und setzt im Plan eine
+// rote Prüfmarke statt des Maßes. Darum gibt es überall nur noch „Lo“: in der Raumliste, bei gespeicherten Fotos und im PDF.
+export const roomFix = k => /^lo[\s\-\/._]+\S/i.test(String(k == null ? '' : k).trim()) ? 'Lo' : k;
+
 export async function buildPdf(PDFLib, fontkit, fontBytes, project, shots, opts = {}) {
+  shots = shots.map(s => roomFix(s.room) !== s.room ? { ...s, room: roomFix(s.room) } : s); // auch ältere Fotos kommen als „Lo“ ins PDF
   // 3.9: Räume immer in der festen Reihenfolge der Raumliste (Eg, Rh, Vr …), unbekannte danach; innerhalb eines Raums wie aufgenommen
   if (opts.roomOrder && opts.roomOrder.length) {
     const pos = r => { const i = opts.roomOrder.indexOf(r); return i < 0 ? 1e6 : i; };
@@ -82,7 +88,7 @@ export async function buildPdf(PDFLib, fontkit, fontBytes, project, shots, opts 
         if (b && a.kind !== b.kind) { const h = a.kind === 'H' ? a : b, w = a.kind === 'H' ? b : a; parts.push(`${h.cm} × ${w.cm}`); i += 2; }
         else { parts.push(`${a.kind === 'H' ? 'H' : 'B'} ${a.cm}`); i += 1; }
       }
-      ovRows.push([r.room, parts.join('   ·   ') || '–']);
+      ovRows.push([roomFix(r.room), parts.join('   ·   ') || '–']);
     }
   }
   const OV_ROWS = 24;
